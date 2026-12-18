@@ -337,7 +337,7 @@
                                 <option value="" disabled>Pilih produk terlebih dahulu</option>
                                 @foreach($products as $item)
                                     <option value="{{ $item->name }}">
-                                        {{ $item->name }} - Rp {{ number_format($item->price, 0, ',', '.') }} ({{ $item->stock > 0 ? 'Stok ' . $item->stock : 'Habis' }})
+                                        {{ $item->name }} - Rp {{ number_format($item->price, 0, ',', '.') }} ({{ $item->stock > 0 ? 'Stock terbatas' : 'Habis' }})
                                     </option>
                                 @endforeach
                             </select>

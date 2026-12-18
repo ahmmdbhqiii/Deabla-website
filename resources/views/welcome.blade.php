@@ -292,7 +292,7 @@
                             <dt class="text-xs text-[var(--text-muted)]">Ketersediaan</dt>
                             <dd class="font-mono-data text-sm sm:text-base font-medium mt-1"
                                 style="color: {{ $displayStock > 0 ? 'var(--positive)' : 'var(--negative)' }};">
-                                {{ $displayStock > 0 ? $displayStock . ' pcs siap' : 'Stok habis' }}
+                                {{ $displayStock > 0 ? 'Stock terbatas' : 'Stok habis' }}
                             </dd>
                         </div>
                         <div class="col-span-2 sm:col-span-1">
@@ -379,7 +379,7 @@
                                 <span class="w-2 h-2 rounded-full"
                                       style="background-color: {{ $displayStock > 0 ? 'var(--positive)' : 'var(--negative)' }};"></span>
                                 <span style="color: {{ $displayStock > 0 ? 'var(--positive)' : 'var(--negative)' }};">
-                                    {{ $displayStock > 0 ? 'Ready stock: ' . $displayStock . ' pcs' : 'Habis / Sold out' }}
+                                    {{ $displayStock > 0 ? 'Stock terbatas' : 'Habis / Sold out' }}
                                 </span>
                             </div>
                         </div>
@@ -565,7 +565,7 @@
                                     <span class="font-mono-data text-xs text-[var(--text-muted)]">{{ $item->category }}</span>
                                     <span class="font-mono-data text-xs"
                                           style="color: {{ $item->stock > 0 ? 'var(--positive)' : 'var(--negative)' }};">
-                                        {{ $item->stock > 0 ? 'Stok ' . $item->stock . ' pcs' : 'Habis' }}
+                                        {{ $item->stock > 0 ? 'Stock terbatas' : 'Habis' }}
                                     </span>
                                 </div>
                                 <h3 class="font-display text-lg font-medium text-[var(--text-primary)]">{{ $item->name }}</h3>
