@@ -144,12 +144,8 @@
                                 @click="goToSlide(index)"
                                 :aria-label="'Tampilkan slide ' + slide.title + ': ' + slide.subtitle"
                                 :aria-current="index === currentIndex ? 'true' : 'false'"
-                                class="absolute coverflow-slide focus-visible:outline-2"
-                                :class="{
-                                    'scale-100 opacity-100 z-30 translate-x-0 blur-0 grayscale-0': index === currentIndex,
-                                    'scale-75 opacity-45 z-10 -translate-x-[58%] sm:-translate-x-[70%] blur-[3px] grayscale-[25%]': index === (currentIndex - 1 + slides.length) % slides.length,
-                                    'scale-75 opacity-45 z-10 translate-x-[58%] sm:translate-x-[70%] blur-[3px] grayscale-[25%]': index === (currentIndex + 1) % slides.length
-                                }">
+                                class="coverflow-slide focus-visible:outline-2"
+                                :class="index === currentIndex ? 'is-active' : (index === (currentIndex - 1 + slides.length) % slides.length ? 'is-prev' : 'is-next')">
                             <div class="w-[244px] sm:w-[336px] aspect-[4/5] rounded-[16px] overflow-hidden border bg-[var(--bg-surface)] relative text-left"
                                  :class="index === currentIndex ? 'border-[var(--border-strong)] shadow-2xl' : 'border-[var(--border-subtle)]'">
                                 <img :src="slide.image"
