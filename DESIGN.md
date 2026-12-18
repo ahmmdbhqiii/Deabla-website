@@ -6,7 +6,7 @@ Dial: ENERGY 2 / RHYTHM 3 / MOTION 2
 - **Product:** Toko streetwear resmi DEABLA (DEABLACENTERR.ID, Bekasi) untuk zip hoodie boxy heavyweight 310 GSM ("Love Bombing"), lookbook editorial, jurnal material, dan checkout nota PNG serta QRIS/BCA dan WhatsApp.
 - **Character:** Mentah (raw), berat (heavyweight), editorial, tajam.
 - **World:** Parkiran beton bertingkat, tangga semen kota, cotton fleece hitam 310 GSM yang kaku, dan sablon pink tajam khas grafik hoodie Love Bombing.
-- **Moments:** (1) Hero 3D Coverflow ikonik dengan 3 foto lookbook DEABLA (`hero-banner.webp`, `Love Bombing.webp`, `blog-banner.webp`) bersisi kiri-kanan blur, autoplay 3,6 detik dengan kontrol Jeda/Putar, hover pause, serta Editorial Spec & CTA Strip di bawahnya; (2) Product Inspection Sheet di Home beserta Live Thermal Receipt preview 2-kolom di halaman `/contact`.
+- **Moments:** (1) Hero 3D Coverflow ikonik dengan 3 foto lookbook DEABLA (`hero-banner.webp`, `Love Bombing.webp`, `blog-banner.webp`) bersisi kiri-kanan blur dan autoplay otomatis 3,6 detik, serta Editorial Spec & CTA Strip di bawahnya; (2) Product Inspection Sheet di Home beserta Live Thermal Receipt preview 2-kolom di halaman `/contact`.
 - **Signature:** Label teknis garmen ala woven care-tag (`DROP 01 / 310 GSM / DBL-LB01`) dengan hairline border 1px yang konsisten di katalog, jurnal, dan struk belanja.
 
 ---
@@ -74,7 +74,7 @@ Atmosfer antarmuka dirancang seperti lookbook streetwear independen di atas beto
 ## 6. Motion & Interaction
 - Satu kurva easing untuk seluruh UI: `cubic-bezier(0.22, 1, 0.36, 1)`.
 - Durasi hover/press `120-180ms`, menu/modal `160-220ms`, animasi masuk utama `380ms` hanya melalui `transform` dan `opacity`.
-- Tidak ada `animate-pulse`, tidak ada `transition-all`; autoplay carousel 3,6 detik pada hero selalu menghormati tombol Jeda/Putar, pause saat hover, dan `@media (prefers-reduced-motion: reduce)`.
+- Tidak ada `animate-pulse`, tidak ada `transition-all`; autoplay carousel 3,6 detik pada hero berjalan otomatis dan halus, sementara CSS tetap menghormati `@media (prefers-reduced-motion: reduce)`.
 - Menghormati `@media (prefers-reduced-motion: reduce)` secara penuh.
 
 ---

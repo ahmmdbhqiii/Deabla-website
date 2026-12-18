@@ -37,27 +37,17 @@
             }
         ],
         autoplayTimer: null,
-        isPaused: false,
-        hoverPaused: false,
-        reducedMotion: false,
         startAutoplay() {
             if (this.autoplayTimer) {
                 clearInterval(this.autoplayTimer);
                 this.autoplayTimer = null;
             }
-            if (this.reducedMotion || this.isPaused) {
-                return;
-            }
             this.autoplayTimer = setInterval(() => {
-                if (!this.isPaused && !this.hoverPaused) {
-                    this.currentIndex = (this.currentIndex + 1) % this.slides.length;
-                }
+                this.currentIndex = (this.currentIndex + 1) % this.slides.length;
             }, 3600);
         },
         resetAutoplay() {
-            if (!this.reducedMotion && !this.isPaused) {
-                this.startAutoplay();
-            }
+            this.startAutoplay();
         },
         nextSlide() {
             this.currentIndex = (this.currentIndex + 1) % this.slides.length;
@@ -70,18 +60,6 @@
         goToSlide(index) {
             this.currentIndex = index;
             this.resetAutoplay();
-        },
-        toggleAutoplay() {
-            this.isPaused = !this.isPaused;
-            if (this.isPaused) {
-                if (this.autoplayTimer) {
-                    clearInterval(this.autoplayTimer);
-                    this.autoplayTimer = null;
-                }
-            } else {
-                this.reducedMotion = false;
-                this.startAutoplay();
-            }
         },
         destroy() {
             if (this.autoplayTimer) {
@@ -138,13 +116,7 @@
                 this.savedWishlist = localStorage.getItem('deabla_saved_drop01') === '1';
             } catch (e) {}
 
-            try {
-                this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            } catch (e) {}
-
-            if (!this.reducedMotion) {
-                this.startAutoplay();
-            }
+            this.startAutoplay();
         },
         toggleSaved() {
             this.savedWishlist = !this.savedWishlist;
@@ -163,8 +135,6 @@
                  role="region"
                  aria-roledescription="carousel"
                  aria-label="DEABLA Official Lookbook"
-                 @mouseenter="hoverPaused = true"
-                 @mouseleave="hoverPaused = false"
                  @keydown.arrow-left.prevent="prevSlide()"
                  @keydown.arrow-right.prevent="nextSlide()">
 
@@ -220,7 +190,7 @@
                     </button>
                 </div>
 
-                <!-- Caption, 3 Indicator Dots & Pause/Play Control -->
+                <!-- Caption & 3 Indicator Dots -->
                 <div class="flex flex-col items-center justify-center text-center gap-2">
                     <div class="space-y-0.5">
                         <p class="font-mono-data text-xs text-[var(--accent-ink)]"
@@ -230,32 +200,17 @@
                         </p>
                     </div>
 
-                    <div class="flex items-center justify-center gap-3">
-                        <div class="flex items-center justify-center" role="group" aria-label="Pilih slide lookbook">
-                            <template x-for="(slide, index) in slides" :key="index">
-                                <button type="button"
-                                        @click="goToSlide(index)"
-                                        :aria-label="'Slide ' + (index + 1) + ': ' + slide.title"
-                                        :aria-pressed="(currentIndex === index).toString()"
-                                        class="min-h-[44px] px-1.5 inline-flex items-center justify-center">
-                                    <span class="h-2 rounded-full transition-[width,background-color] duration-300"
-                                          :class="currentIndex === index ? 'w-9 bg-[var(--accent-solid)]' : 'w-2.5 bg-[var(--border-strong)] hover:bg-[var(--text-secondary)]'"></span>
-                                </button>
-                            </template>
-                        </div>
-
-                        <button type="button"
-                                @click="toggleAutoplay()"
-                                :aria-pressed="isPaused.toString()"
-                                class="min-h-[44px] px-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-mono-data text-xs inline-flex items-center gap-1.5 transition-colors duration-150">
-                            <svg x-show="!isPaused && !reducedMotion" aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M10 4H6v16h4V4zM18 4h-4v16h4V4z"></path>
-                            </svg>
-                            <svg x-show="isPaused || reducedMotion" x-cloak aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                <polygon points="6 4 20 12 6 20 6 4"></polygon>
-                            </svg>
-                            <span x-text="(isPaused || reducedMotion) ? 'Putar' : 'Jeda'">Jeda</span>
-                        </button>
+                    <div class="flex items-center justify-center" role="group" aria-label="Pilih slide lookbook">
+                        <template x-for="(slide, index) in slides" :key="index">
+                            <button type="button"
+                                    @click="goToSlide(index)"
+                                    :aria-label="'Slide ' + (index + 1) + ': ' + slide.title"
+                                    :aria-pressed="(currentIndex === index).toString()"
+                                    class="min-h-[44px] px-1.5 inline-flex items-center justify-center">
+                                <span class="h-2 rounded-full transition-[width,background-color] duration-300"
+                                      :class="currentIndex === index ? 'w-9 bg-[var(--accent-solid)]' : 'w-2.5 bg-[var(--border-strong)] hover:bg-[var(--text-secondary)]'"></span>
+                            </button>
+                        </template>
                     </div>
                 </div>
             </div>
