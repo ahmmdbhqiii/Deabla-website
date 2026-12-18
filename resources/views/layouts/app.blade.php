@@ -44,8 +44,7 @@
         Lewati ke konten utama
     </a>
 
-    <header class="sticky top-0 z-50 w-full backdrop-blur-md border-b border-[var(--border-subtle)]"
-            style="background-color: var(--header-bg);">
+    <header class="apple-header w-full">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16 gap-4">
                 <a href="{{ url('/') }}"
@@ -65,20 +64,20 @@
                     </div>
                 </a>
 
-                <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-1">
+                <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-1 apple-segmented">
                     <a href="{{ url('/') }}"
                        @if(request()->is('/')) aria-current="page" @endif
-                       class="min-h-[44px] px-4 inline-flex items-center rounded-[10px] text-sm font-medium transition-colors duration-150 {{ request()->is('/') ? 'bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-subtle)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]' }}">
+                       class="apple-press min-h-[40px] px-4 inline-flex items-center rounded-[8px] text-sm font-medium {{ request()->is('/') ? 'apple-segment-active' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }}">
                         Katalog
                     </a>
                     <a href="{{ url('/blog') }}"
                        @if(request()->is('blog*')) aria-current="page" @endif
-                       class="min-h-[44px] px-4 inline-flex items-center rounded-[10px] text-sm font-medium transition-colors duration-150 {{ request()->is('blog*') ? 'bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-subtle)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]' }}">
+                       class="apple-press min-h-[40px] px-4 inline-flex items-center rounded-[8px] text-sm font-medium {{ request()->is('blog*') ? 'apple-segment-active' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }}">
                         Jurnal
                     </a>
                     <a href="{{ url('/contact') }}"
                        @if(request()->is('contact*')) aria-current="page" @endif
-                       class="min-h-[44px] px-4 inline-flex items-center rounded-[10px] text-sm font-medium transition-colors duration-150 {{ request()->is('contact*') ? 'bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-subtle)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]' }}">
+                       class="apple-press min-h-[40px] px-4 inline-flex items-center rounded-[8px] text-sm font-medium {{ request()->is('contact*') ? 'apple-segment-active' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }}">
                         Pesan
                     </a>
                 </nav>
@@ -87,7 +86,7 @@
                     <button type="button"
                             @click="toggleTheme()"
                             :aria-label="isLight ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'"
-                            class="min-h-[44px] px-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-sm font-medium text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors duration-150">
+                            class="apple-press min-h-[44px] px-3.5 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-sm font-medium text-[var(--text-primary)] inline-flex items-center gap-2">
                         <svg x-show="!isLight"
                              aria-hidden="true"
                              class="w-4 h-4 text-[var(--text-secondary)] shrink-0"
@@ -125,7 +124,7 @@
                             :aria-expanded="mobileMenuOpen.toString()"
                             aria-controls="mobile-nav"
                             aria-label="Buka menu navigasi"
-                            class="md:hidden min-h-[44px] min-w-[44px] rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-150">
+                            class="apple-press md:hidden min-h-[44px] min-w-[44px] rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] inline-flex items-center justify-center">
                         <svg x-show="!mobileMenuOpen"
                              aria-hidden="true"
                              class="w-4 h-4"
@@ -156,27 +155,33 @@
              aria-label="Navigasi seluler"
              x-show="mobileMenuOpen"
              x-cloak
+             x-transition:enter="transition duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+             x-transition:enter-start="opacity-0 -translate-y-1.5 scale-[0.98]"
+             x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+             x-transition:leave="transition duration-160 ease-[cubic-bezier(0.22,1,0.36,1)]"
+             x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+             x-transition:leave-end="opacity-0 -translate-y-1.5 scale-[0.98]"
              @keydown.escape.window="mobileMenuOpen = false"
-             class="md:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+             class="md:hidden apple-glass border-t border-[var(--border-subtle)] origin-top">
             <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1">
                 <a href="{{ url('/') }}"
                    @click="mobileMenuOpen = false"
                    @if(request()->is('/')) aria-current="page" @endif
-                   class="min-h-[44px] px-3 rounded-[10px] flex items-center justify-between text-sm font-medium {{ request()->is('/') ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]' }}">
+                   class="apple-press min-h-[44px] px-3 rounded-[12px] flex items-center justify-between text-sm font-medium {{ request()->is('/') ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]' }}">
                     <span>Katalog</span>
                     <span class="font-mono-data text-xs text-[var(--text-muted)]">01</span>
                 </a>
                 <a href="{{ url('/blog') }}"
                    @click="mobileMenuOpen = false"
                    @if(request()->is('blog*')) aria-current="page" @endif
-                   class="min-h-[44px] px-3 rounded-[10px] flex items-center justify-between text-sm font-medium {{ request()->is('blog*') ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]' }}">
+                   class="apple-press min-h-[44px] px-3 rounded-[12px] flex items-center justify-between text-sm font-medium {{ request()->is('blog*') ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]' }}">
                     <span>Jurnal</span>
                     <span class="font-mono-data text-xs text-[var(--text-muted)]">02</span>
                 </a>
                 <a href="{{ url('/contact') }}"
                    @click="mobileMenuOpen = false"
                    @if(request()->is('contact*')) aria-current="page" @endif
-                   class="min-h-[44px] px-3 rounded-[10px] flex items-center justify-between text-sm font-medium {{ request()->is('contact*') ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]' }}">
+                   class="apple-press min-h-[44px] px-3 rounded-[12px] flex items-center justify-between text-sm font-medium {{ request()->is('contact*') ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]' }}">
                     <span>Pesan</span>
                     <span class="font-mono-data text-xs text-[var(--text-muted)]">03</span>
                 </a>
@@ -238,7 +243,7 @@
 
                 <div class="lg:col-span-4 space-y-3">
                     <h2 class="text-sm font-medium text-[var(--text-primary)]">Informasi Toko</h2>
-                    <div class="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-2">
+                    <div class="apple-surface p-5 space-y-2">
                         <p class="text-sm font-medium text-[var(--text-primary)]">Bekasi, Indonesia</p>
                         <p class="text-sm leading-6 text-[var(--text-secondary)]">
                             Konfirmasi pesanan dan pertanyaan ukuran dilayani melalui WhatsApp resmi serta Instagram DM.

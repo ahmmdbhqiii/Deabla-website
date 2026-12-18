@@ -281,7 +281,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
 
             <!-- KOLOM KIRI: FORMULIR -->
-            <div class="lg:col-span-7 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
+            <div class="lg:col-span-7 apple-surface p-6 sm:p-8">
                 <form @submit.prevent="validateAndSubmit()" novalidate class="space-y-5">
 
                     <div x-show="submitError"
@@ -368,7 +368,7 @@
                                            :value="s"
                                            x-model="size"
                                            class="sr-only peer">
-                                    <span class="min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-secondary)] flex items-center justify-center font-mono-data text-sm font-medium transition-colors duration-150 peer-checked:border-[var(--accent-ink)] peer-checked:bg-[var(--accent-soft)] peer-checked:text-[var(--text-primary)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent-ink)] hover:text-[var(--text-primary)]"
+                                    <span class="apple-press min-h-[44px] rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-secondary)] flex items-center justify-center font-mono-data text-sm font-medium peer-checked:border-[var(--accent-ink)] peer-checked:bg-[var(--accent-soft)] peer-checked:text-[var(--text-primary)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent-ink)] hover:text-[var(--text-primary)]"
                                           x-text="s"></span>
                                 </label>
                             </template>
@@ -403,7 +403,7 @@
 
             <!-- KOLOM KANAN: LIVE THERMAL RECEIPT PREVIEW & INFO TOKO -->
             <aside class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
-                <div class="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
+                <div class="apple-surface p-5 sm:p-6 space-y-4">
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="text-sm font-medium text-[var(--text-primary)]">Preview nota real-time</h2>
                         <span class="font-mono-data text-xs text-[var(--accent-ink)]"
@@ -450,7 +450,7 @@
                     </div>
                 </div>
 
-                <div class="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
+                <div class="apple-surface p-5 space-y-3">
                     <span class="care-tag">SALURAN RESMI</span>
                     <p class="text-sm leading-6 text-[var(--text-secondary)]">
                         Pesanan diproses dari Bekasi, Indonesia. Butuh bantuan memilih ukuran? Hubungi kami lewat Instagram resmi sebelum melakukan pembayaran.
@@ -467,17 +467,30 @@
         </div>
     </div>
 
-    <!-- MODAL NOTA & PEMBAYARAN -->
+    <!-- MODAL NOTA & PEMBAYARAN (Apple Materializing Sheet) -->
     <div x-show="openModal"
          x-cloak
+         x-transition:enter="transition duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition duration-160 ease-[cubic-bezier(0.22,1,0.36,1)]"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
          role="dialog"
          aria-modal="true"
          aria-labelledby="modal-nota-title"
          @keydown.escape.window="openModal = false"
          @click.self="openModal = false"
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 overflow-y-auto">
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-md overflow-y-auto">
 
-        <div class="w-full max-w-lg rounded-[16px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 sm:p-7 space-y-5 my-auto max-h-[92dvh] overflow-y-auto">
+        <div x-show="openModal"
+             x-transition:enter="transition duration-220 ease-[cubic-bezier(0.22,1,0.36,1)]"
+             x-transition:enter-start="opacity-0 scale-[0.95] translate-y-2"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="transition duration-160 ease-[cubic-bezier(0.22,1,0.36,1)]"
+             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+             x-transition:leave-end="opacity-0 scale-[0.95] translate-y-2"
+             class="apple-surface w-full max-w-lg border-[var(--border-strong)] p-5 sm:p-7 space-y-5 my-auto max-h-[92dvh] overflow-y-auto shadow-2xl">
 
             <div class="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
                 <div class="space-y-1">
@@ -547,23 +560,23 @@
 
             <!-- Metode Pembayaran -->
             <div class="space-y-4">
-                <div class="grid grid-cols-2 gap-2 p-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)]"
+                <div class="apple-segmented grid grid-cols-2 gap-1"
                      role="tablist"
                      aria-label="Metode pembayaran">
                     <button type="button"
                             role="tab"
                             :aria-selected="(paymentMethod === 'qris').toString()"
                             @click="paymentMethod = 'qris'"
-                            :class="paymentMethod === 'qris' ? 'bg-[#C22A72] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
-                            class="min-h-[44px] rounded-[8px] text-sm font-medium transition-colors duration-150">
+                            :class="paymentMethod === 'qris' ? 'apple-segment-active' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                            class="apple-press min-h-[44px] rounded-[8px] text-sm font-medium">
                         QRIS
                     </button>
                     <button type="button"
                             role="tab"
                             :aria-selected="(paymentMethod === 'bca').toString()"
                             @click="paymentMethod = 'bca'"
-                            :class="paymentMethod === 'bca' ? 'bg-[#C22A72] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
-                            class="min-h-[44px] rounded-[8px] text-sm font-medium transition-colors duration-150">
+                            :class="paymentMethod === 'bca' ? 'apple-segment-active' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                            class="apple-press min-h-[44px] rounded-[8px] text-sm font-medium">
                         Transfer BCA
                     </button>
                 </div>

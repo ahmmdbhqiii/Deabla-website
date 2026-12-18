@@ -8,65 +8,38 @@
     $displayPrice = (int) ($flagship?->price ?? 350000);
     $displayStock = (int) ($flagship?->stock ?? 0);
     $flagshipImage = $flagship?->image ?? 'Love Bombing.webp';
+    $heroSlides = [
+        [
+            'image' => asset('images/hero-banner.webp'),
+            'title' => 'New Drop 2026',
+            'subtitle' => 'Love Bombing Zip Hoodie',
+            'alt' => 'Dua model mengenakan DEABLA Zip Hoodie Love Bombing hitam di area parkir beton',
+            'fit' => 'cover-top',
+        ],
+        [
+            'image' => asset('images/Love%20Bombing.webp'),
+            'title' => 'Studio Detail',
+            'subtitle' => 'Heavyweight Cotton Fleece 310 GSM',
+            'alt' => 'Foto produk studio DEABLA Zip Hoodie Love Bombing tampak depan dan belakang',
+            'fit' => 'cover-center',
+        ],
+        [
+            'image' => asset('images/blog-banner.webp'),
+            'title' => 'Editorial Look',
+            'subtitle' => 'Signature Streetwear Style',
+            'alt' => 'Editorial lookbook dua model mengenakan DEABLA Zip Hoodie di tangga semen',
+            'fit' => 'cover-top',
+        ],
+    ];
+    $initialStyles = [
+        0 => 'transform: translate3d(-50%, -50%, 0) scale(1); opacity: 1; filter: blur(0px) grayscale(0%); z-index: 30;',
+        1 => 'transform: translate3d(calc(-50% + 70%), -50%, 0) scale(0.75); opacity: 0.45; filter: blur(3.4px) grayscale(22.5%); z-index: 8;',
+        2 => 'transform: translate3d(calc(-50% - 70%), -50%, 0) scale(0.75); opacity: 0.45; filter: blur(3.4px) grayscale(22.5%); z-index: 8;',
+    ];
 @endphp
 
 @section('content')
 <div x-data="{
-        currentIndex: 0,
-        slides: [
-            {
-                image: '{{ asset('images/hero-banner.webp') }}',
-                title: 'New Drop 2026',
-                subtitle: 'Love Bombing Zip Hoodie',
-                alt: 'Dua model mengenakan DEABLA Zip Hoodie Love Bombing hitam di area parkir beton',
-                fit: 'cover-top'
-            },
-            {
-                image: '{{ asset('images/Love%20Bombing.webp') }}',
-                title: 'Studio Detail',
-                subtitle: 'Heavyweight Cotton Fleece 310 GSM',
-                alt: 'Foto produk studio DEABLA Zip Hoodie Love Bombing tampak depan dan belakang',
-                fit: 'cover-center'
-            },
-            {
-                image: '{{ asset('images/blog-banner.webp') }}',
-                title: 'Editorial Look',
-                subtitle: 'Signature Streetwear Style',
-                alt: 'Editorial lookbook dua model mengenakan DEABLA Zip Hoodie di tangga semen',
-                fit: 'cover-top'
-            }
-        ],
-        autoplayTimer: null,
-        startAutoplay() {
-            if (this.autoplayTimer) {
-                clearInterval(this.autoplayTimer);
-                this.autoplayTimer = null;
-            }
-            this.autoplayTimer = setInterval(() => {
-                this.currentIndex = (this.currentIndex + 1) % this.slides.length;
-            }, 3600);
-        },
-        resetAutoplay() {
-            this.startAutoplay();
-        },
-        nextSlide() {
-            this.currentIndex = (this.currentIndex + 1) % this.slides.length;
-            this.resetAutoplay();
-        },
-        prevSlide() {
-            this.currentIndex = (this.currentIndex - 1 + this.slides.length) % this.slides.length;
-            this.resetAutoplay();
-        },
-        goToSlide(index) {
-            this.currentIndex = index;
-            this.resetAutoplay();
-        },
-        destroy() {
-            if (this.autoplayTimer) {
-                clearInterval(this.autoplayTimer);
-                this.autoplayTimer = null;
-            }
-        },
         galleryIndex: 0,
         gallery: [
             {
@@ -115,8 +88,6 @@
             try {
                 this.savedWishlist = localStorage.getItem('deabla_saved_drop01') === '1';
             } catch (e) {}
-
-            this.startAutoplay();
         },
         toggleSaved() {
             this.savedWishlist = !this.savedWishlist;
@@ -130,56 +101,66 @@
     <section class="relative pt-8 sm:pt-12 pb-14 sm:pb-16 overflow-x-clip">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <!-- Stage Carousel 3D Coverflow (3 Foto Ikonik DEABLA) -->
+            <!-- Stage Carousel 3D Coverflow (Apple Fluid Spring & Gesture) -->
             <div class="space-y-5"
+                 x-data="deablaCoverflow(@js($heroSlides))"
                  role="region"
                  aria-roledescription="carousel"
                  aria-label="DEABLA Official Lookbook"
                  @keydown.arrow-left.prevent="prevSlide()"
                  @keydown.arrow-right.prevent="nextSlide()">
 
-                <div class="relative w-full max-w-4xl mx-auto h-[360px] sm:h-[470px] flex items-center justify-center">
-                    <template x-for="(slide, index) in slides" :key="index">
+                <div class="coverflow-stage relative w-full max-w-4xl mx-auto h-[360px] sm:h-[470px] flex items-center justify-center"
+                     :class="isDragging ? 'is-dragging' : ''"
+                     @pointerdown="onPointerDown($event)"
+                     @pointermove="onPointerMove($event)"
+                     @pointerup="onPointerUp($event)"
+                     @pointercancel="onPointerCancel($event)">
+
+                    @foreach($heroSlides as $index => $slide)
                         <button type="button"
-                                @click="goToSlide(index)"
-                                :aria-label="'Tampilkan slide ' + slide.title + ': ' + slide.subtitle"
-                                :aria-current="index === currentIndex ? 'true' : 'false'"
-                                class="coverflow-slide focus-visible:outline-2"
-                                :class="index === currentIndex ? 'is-active' : (index === (currentIndex - 1 + slides.length) % slides.length ? 'is-prev' : 'is-next')">
-                            <div class="w-[244px] sm:w-[336px] aspect-[4/5] rounded-[16px] overflow-hidden border bg-[var(--bg-surface)] relative text-left"
-                                 :class="index === currentIndex ? 'border-[var(--border-strong)] shadow-2xl' : 'border-[var(--border-subtle)]'">
-                                <img :src="slide.image"
-                                     :alt="slide.alt"
+                                x-ref="slide_{{ $index }}"
+                                @click="onCardClick({{ $index }})"
+                                style="{{ $initialStyles[$index] ?? '' }}"
+                                aria-label="Tampilkan slide {{ $slide['title'] }}: {{ $slide['subtitle'] }}"
+                                :aria-current="currentIndex === {{ $index }} ? 'true' : 'false'"
+                                class="coverflow-card focus-visible:outline-2">
+                            <div class="w-[244px] sm:w-[336px] aspect-[4/5] rounded-[20px] overflow-hidden border bg-[var(--bg-surface)] relative text-left transition-colors duration-200"
+                                 :class="currentIndex === {{ $index }} ? 'border-[var(--border-strong)] shadow-2xl' : 'border-[var(--border-subtle)]'">
+                                <img src="{{ $slide['image'] }}"
+                                     alt="{{ $slide['alt'] }}"
                                      width="900"
                                      height="1200"
-                                     :fetchpriority="index === 0 ? 'high' : 'auto'"
-                                     :class="slide.fit === 'cover-center' ? 'object-cover object-center' : 'object-cover object-top'"
-                                     class="w-full h-full">
+                                     draggable="false"
+                                     @if($index === 0) fetchpriority="high" @endif
+                                     class="w-full h-full pointer-events-none {{ $slide['fit'] === 'cover-center' ? 'object-cover object-center' : 'object-cover object-top' }}">
 
-                                <div class="absolute inset-0 bg-[#0D0D0F]/55 transition-opacity duration-500 pointer-events-none"
-                                     :class="index === currentIndex ? 'opacity-0' : 'opacity-45'"></div>
+                                <div class="absolute inset-0 bg-[#0D0D0F]/55 transition-opacity duration-300 pointer-events-none"
+                                     :class="currentIndex === {{ $index }} ? 'opacity-0' : 'opacity-45'"></div>
 
-                                <div x-show="index === currentIndex"
-                                     class="absolute top-3.5 left-3.5 z-30 bg-[#111113]/85 text-[#EA6DA7] border border-white/15 backdrop-blur-sm rounded-[6px] px-2.5 py-1 font-mono-data text-[11px] font-medium">
-                                    <span x-text="slide.title">New Drop 2026</span>
+                                <div :class="currentIndex === {{ $index }} ? 'opacity-100' : 'opacity-0'"
+                                     class="apple-glass absolute top-3.5 left-3.5 z-30 text-[#EA6DA7] border border-white/15 rounded-[8px] px-2.5 py-1 font-mono-data text-[11px] font-medium transition-opacity duration-200 pointer-events-none">
+                                    <span>{{ $slide['title'] }}</span>
                                 </div>
                             </div>
                         </button>
-                    </template>
+                    @endforeach
 
                     <button type="button"
+                            data-coverflow-nav
                             @click="prevSlide()"
                             aria-label="Foto lookbook sebelumnya"
-                            class="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 z-40 min-w-[44px] min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-page)]/85 backdrop-blur-sm hover:bg-[var(--accent-solid)] hover:text-white hover:border-transparent text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-150">
+                            class="apple-glass apple-press absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 z-40 min-w-[44px] min-h-[44px] rounded-[12px] border border-[var(--border-strong)] hover:bg-[var(--accent-solid)] hover:text-white hover:border-transparent text-[var(--text-primary)] inline-flex items-center justify-center">
                         <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M15 18l-6-6 6-6"></path>
                         </svg>
                     </button>
 
                     <button type="button"
+                            data-coverflow-nav
                             @click="nextSlide()"
                             aria-label="Foto lookbook berikutnya"
-                            class="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 z-40 min-w-[44px] min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-page)]/85 backdrop-blur-sm hover:bg-[var(--accent-solid)] hover:text-white hover:border-transparent text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-150">
+                            class="apple-glass apple-press absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 z-40 min-w-[44px] min-h-[44px] rounded-[12px] border border-[var(--border-strong)] hover:bg-[var(--accent-solid)] hover:text-white hover:border-transparent text-[var(--text-primary)] inline-flex items-center justify-center">
                         <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M9 18l6-6-6-6"></path>
                         </svg>
@@ -202,7 +183,7 @@
                                     @click="goToSlide(index)"
                                     :aria-label="'Slide ' + (index + 1) + ': ' + slide.title"
                                     :aria-pressed="(currentIndex === index).toString()"
-                                    class="min-h-[44px] px-1.5 inline-flex items-center justify-center">
+                                    class="apple-press min-h-[44px] px-1.5 inline-flex items-center justify-center">
                                 <span class="h-2 rounded-full transition-[width,background-color] duration-300"
                                       :class="currentIndex === index ? 'w-9 bg-[var(--accent-solid)]' : 'w-2.5 bg-[var(--border-strong)] hover:bg-[var(--text-secondary)]'"></span>
                             </button>
@@ -286,7 +267,7 @@
                 </p>
             </div>
 
-            <div class="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-8 lg:p-10">
+            <div class="apple-surface p-5 sm:p-8 lg:p-10">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
 
                     <!-- Kolom Kiri: Galeri Produk -->
@@ -309,7 +290,7 @@
                                         :aria-label="'Lihat ' + item.label"
                                         :aria-pressed="(galleryIndex === idx).toString()"
                                         :class="galleryIndex === idx ? 'border-[var(--accent-ink)]' : 'border-[var(--border-subtle)] opacity-70 hover:opacity-100'"
-                                        class="min-h-[64px] h-20 rounded-[8px] overflow-hidden border bg-[var(--bg-raised)] transition-opacity duration-150">
+                                        class="apple-press min-h-[64px] h-20 rounded-[10px] overflow-hidden border bg-[var(--bg-raised)]">
                                     <img :src="item.image"
                                          :alt="item.label"
                                          :width="item.width"
@@ -344,16 +325,16 @@
                             </p>
                         </div>
 
-                        <!-- Tab Switcher -->
-                        <div class="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-3" role="tablist" aria-label="Informasi produk">
+                        <!-- Tab Switcher (Apple Segmented Control) -->
+                        <div class="apple-segmented inline-flex items-center gap-1" role="tablist" aria-label="Informasi produk">
                             <button type="button"
                                     role="tab"
                                     id="tab-specs"
                                     aria-controls="panel-specs"
                                     :aria-selected="(activeTab === 'specs').toString()"
                                     @click="activeTab = 'specs'"
-                                    :class="activeTab === 'specs' ? 'bg-[#C22A72] text-white border-transparent' : 'bg-[var(--bg-raised)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'"
-                                    class="min-h-[44px] px-4 rounded-[10px] border text-sm font-medium transition-colors duration-150">
+                                    :class="activeTab === 'specs' ? 'apple-segment-active' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                                    class="apple-press min-h-[40px] px-4 rounded-[8px] text-sm font-medium">
                                 Spesifikasi
                             </button>
                             <button type="button"
@@ -362,8 +343,8 @@
                                     aria-controls="panel-size"
                                     :aria-selected="(activeTab === 'size').toString()"
                                     @click="activeTab = 'size'"
-                                    :class="activeTab === 'size' ? 'bg-[#C22A72] text-white border-transparent' : 'bg-[var(--bg-raised)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'"
-                                    class="min-h-[44px] px-4 rounded-[10px] border text-sm font-medium transition-colors duration-150">
+                                    :class="activeTab === 'size' ? 'apple-segment-active' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                                    class="apple-press min-h-[40px] px-4 rounded-[8px] text-sm font-medium">
                                 Panduan ukuran
                             </button>
                         </div>
@@ -439,7 +420,7 @@
                                             @click="selectedSize = item.code"
                                             :aria-pressed="(selectedSize === item.code).toString()"
                                             :class="selectedSize === item.code ? 'border-[var(--accent-ink)] bg-[var(--accent-soft)] text-[var(--text-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'"
-                                            class="min-h-[44px] rounded-[10px] border font-mono-data text-sm font-medium transition-colors duration-150">
+                                            class="apple-press min-h-[44px] rounded-[12px] border font-mono-data text-sm font-medium">
                                         <span x-text="item.code"></span>
                                     </button>
                                 </template>
@@ -501,7 +482,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach($products->slice(1) as $item)
-                    <article class="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between gap-5">
+                    <article class="apple-surface p-5 flex flex-col justify-between gap-5">
                         <div class="space-y-4">
                             <div class="aspect-[4/5] w-full rounded-[12px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-raised)] flex items-center justify-center p-4">
                                 <img src="{{ asset('images/' . rawurlencode($item->image)) }}"

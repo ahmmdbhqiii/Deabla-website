@@ -88,7 +88,7 @@
     <section class="py-12 border-t border-[var(--border-subtle)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
         <!-- Left: Cotton Fleece 310 GSM -->
-        <div class="lg:col-span-7 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-center">
+        <div class="lg:col-span-7 apple-surface p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-center">
             <div class="w-full sm:w-48 aspect-[4/5] rounded-[12px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-raised)] shrink-0 flex items-center justify-center p-3">
                 <img src="{{ asset('images/Love%20Bombing.webp') }}"
                      alt="Foto studio DEABLA Zip Hoodie Cotton Fleece 310 GSM"
@@ -116,7 +116,7 @@
         </div>
 
         <!-- Right: Soft Wool Knitwear Series (Coming Soon) -->
-        <div class="lg:col-span-5 rounded-[16px] border border-[var(--border-strong)] bg-[var(--bg-raised)] p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div class="lg:col-span-5 apple-surface bg-[var(--bg-raised)] border-[var(--border-strong)] p-6 sm:p-8 flex flex-col justify-between gap-6">
             <div class="space-y-4">
                 <div class="flex items-center justify-between gap-3">
                     <span class="care-tag">COMING SOON / DROP 02</span>

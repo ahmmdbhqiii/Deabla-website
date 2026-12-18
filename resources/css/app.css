@@ -6,34 +6,39 @@
 @source "../**/*.js";
 
 :root {
-    --bg-page: #111113;
-    --bg-deep: #0D0D0F;
-    --bg-surface: #18181B;
-    --bg-raised: #222226;
-    --border-subtle: rgba(244, 244, 245, 0.10);
-    --border-strong: rgba(244, 244, 245, 0.18);
-    --text-primary: #F4F4F5;
-    --text-secondary: #A8A8B2;
-    --text-muted: #868692;
+    --bg-page: #0D0D0F;
+    --bg-deep: #09090B;
+    --bg-surface: #161618;
+    --bg-raised: #202024;
+    --border-subtle: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text-primary: #F5F5F7;
+    --text-secondary: #A1A1AA;
+    --text-muted: #8E8E93;
     --accent-solid: #C22A72;
     --accent-solid-hover: #A92161;
     --accent-ink: #EA6DA7;
-    --accent-soft: rgba(234, 109, 167, 0.12);
+    --accent-soft: rgba(234, 109, 167, 0.14);
     --positive: #34B37E;
     --negative: #EF5350;
-    --header-bg: rgba(17, 17, 19, 0.88);
-    --shadow-soft: none;
+    --header-bg: rgba(18, 18, 20, 0.72);
+    --material-surface: rgba(24, 24, 28, 0.78);
+    --material-control: rgba(255, 255, 255, 0.06);
+    --material-thumb: #27272B;
+    --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --shadow-soft: 0 16px 36px -22px rgba(0, 0, 0, 0.7);
+    --shadow-elevated: 0 24px 48px -20px rgba(0, 0, 0, 0.75);
     --ease-deabla: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.theme-light {
-    --bg-page: #F6F5F2;
-    --bg-deep: #ECEAE4;
+    --bg-page: #F5F5F7;
+    --bg-deep: #ECECEF;
     --bg-surface: #FFFFFF;
-    --bg-raised: #EFEDE8;
+    --bg-raised: #EFEFF2;
     --border-subtle: rgba(24, 24, 27, 0.10);
-    --border-strong: rgba(24, 24, 27, 0.20);
-    --text-primary: #18181B;
+    --border-strong: rgba(24, 24, 27, 0.18);
+    --text-primary: #1D1D1F;
     --text-secondary: #52525B;
     --text-muted: #666670;
     --accent-solid: #C22A72;
@@ -42,8 +47,13 @@ html.theme-light {
     --accent-soft: rgba(180, 35, 104, 0.10);
     --positive: #15803D;
     --negative: #C62828;
-    --header-bg: rgba(246, 245, 242, 0.90);
-    --shadow-soft: 0 1px 2px rgba(24, 24, 27, 0.06);
+    --header-bg: rgba(245, 245, 247, 0.76);
+    --material-surface: rgba(255, 255, 255, 0.82);
+    --material-control: rgba(0, 0, 0, 0.05);
+    --material-thumb: #FFFFFF;
+    --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.05), 0 10px 24px -18px rgba(0, 0, 0, 0.16);
+    --shadow-elevated: 0 20px 44px -20px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 @layer base {
@@ -59,9 +69,20 @@ html.theme-light {
     body {
         background-color: var(--bg-page);
         color: var(--text-primary);
-        font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Instrument Sans', system-ui, sans-serif;
+        font-optical-sizing: auto;
+        -webkit-font-smoothing: antialiased;
         line-height: 1.5;
         transition: background-color 220ms var(--ease-deabla), color 220ms var(--ease-deabla);
+    }
+
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    label {
+        touch-action: manipulation;
     }
 
     a[href],
@@ -92,7 +113,8 @@ html.theme-light {
 }
 
 .font-display {
-    font-family: 'Space Grotesk', 'Instrument Sans', system-ui, sans-serif;
+    font-family: 'SF Pro Display', 'Space Grotesk', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-optical-sizing: auto;
 }
 
 .font-mono-data {
@@ -108,6 +130,70 @@ html.theme-light {
 html.theme-light .deabla-logo-mark {
     filter: none;
     mix-blend-mode: multiply;
+}
+
+.apple-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background-color: var(--header-bg);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.apple-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 12px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.16), transparent);
+}
+
+html.theme-light .apple-header::after {
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.04), transparent);
+}
+
+.apple-surface {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    box-shadow: var(--specular-top), var(--shadow-soft);
+}
+
+.apple-glass {
+    background-color: var(--material-surface);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: var(--specular-top), var(--shadow-elevated);
+}
+
+.apple-segmented {
+    background-color: var(--material-control);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 4px;
+}
+
+.apple-segment-active {
+    background-color: var(--material-thumb);
+    color: var(--text-primary);
+    box-shadow: var(--specular-top), 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.apple-press {
+    transition:
+        transform 100ms ease-out,
+        background-color 150ms var(--ease-deabla),
+        border-color 150ms var(--ease-deabla),
+        opacity 150ms var(--ease-deabla);
+}
+
+.apple-press:active:not(:disabled) {
+    transform: scale(0.97);
 }
 
 .care-tag {
@@ -129,9 +215,10 @@ html.theme-light .deabla-logo-mark {
     background-color: var(--accent-solid);
     color: #FFFFFF;
     min-height: 44px;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid transparent;
-    transition: background-color 150ms var(--ease-deabla), transform 120ms var(--ease-deabla);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transition: background-color 150ms var(--ease-deabla), transform 100ms ease-out;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -139,17 +226,17 @@ html.theme-light .deabla-logo-mark {
 }
 
 .btn-primary:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: scale(0.97);
 }
 
 .btn-secondary {
     background-color: var(--bg-raised);
     color: var(--text-primary);
     min-height: 44px;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid var(--border-strong);
-    box-shadow: var(--shadow-soft);
-    transition: background-color 150ms var(--ease-deabla), border-color 150ms var(--ease-deabla), transform 120ms var(--ease-deabla);
+    box-shadow: var(--specular-top), var(--shadow-soft);
+    transition: background-color 150ms var(--ease-deabla), border-color 150ms var(--ease-deabla), transform 100ms ease-out;
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -157,49 +244,27 @@ html.theme-light .deabla-logo-mark {
 }
 
 .btn-secondary:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: scale(0.97);
 }
 
-.coverflow-slide {
+.coverflow-stage {
+    perspective: 1200px;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+}
+
+.coverflow-stage.is-dragging {
+    cursor: grabbing;
+}
+
+.coverflow-card {
     position: absolute;
     top: 50%;
     left: 50%;
-    transition:
-        transform 700ms cubic-bezier(0.4, 0, 0.2, 1),
-        opacity 700ms cubic-bezier(0.4, 0, 0.2, 1),
-        filter 700ms cubic-bezier(0.4, 0, 0.2, 1);
+    transform-style: preserve-3d;
     will-change: transform, opacity, filter;
-}
-
-.coverflow-slide.is-active {
-    transform: translate3d(-50%, -50%, 0) scale(1);
-    opacity: 1;
-    z-index: 30;
-    filter: blur(0px) grayscale(0%);
-}
-
-.coverflow-slide.is-prev {
-    transform: translate3d(-110%, -50%, 0) scale(0.75);
-    opacity: 0.42;
-    z-index: 10;
-    filter: blur(4px) grayscale(25%);
-}
-
-.coverflow-slide.is-next {
-    transform: translate3d(10%, -50%, 0) scale(0.75);
-    opacity: 0.42;
-    z-index: 10;
-    filter: blur(4px) grayscale(25%);
-}
-
-@media (min-width: 640px) {
-    .coverflow-slide.is-prev {
-        transform: translate3d(-120%, -50%, 0) scale(0.75);
-    }
-
-    .coverflow-slide.is-next {
-        transform: translate3d(20%, -50%, 0) scale(0.75);
-    }
 }
 
 @keyframes deabla-enter {
@@ -224,5 +289,27 @@ html.theme-light .deabla-logo-mark {
 
     .animate-enter {
         animation: none;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .apple-header,
+    .apple-glass {
+        background-color: var(--bg-surface);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+@media (prefers-contrast: more) {
+    :root,
+    html.theme-light {
+        --border-subtle: rgba(255, 255, 255, 0.28);
+        --border-strong: rgba(255, 255, 255, 0.45);
+    }
+
+    html.theme-light {
+        --border-subtle: rgba(24, 24, 27, 0.28);
+        --border-strong: rgba(24, 24, 27, 0.45);
     }
 }

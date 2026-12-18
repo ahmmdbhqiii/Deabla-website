@@ -6,7 +6,7 @@ Dial: ENERGY 2 / RHYTHM 3 / MOTION 2
 - **Product:** Toko streetwear resmi DEABLA (DEABLACENTERR.ID, Bekasi) untuk zip hoodie boxy heavyweight 310 GSM ("Love Bombing"), lookbook editorial, jurnal material, dan checkout nota PNG serta QRIS/BCA dan WhatsApp.
 - **Character:** Mentah (raw), berat (heavyweight), editorial, tajam.
 - **World:** Parkiran beton bertingkat, tangga semen kota, cotton fleece hitam 310 GSM yang kaku, dan sablon pink tajam khas grafik hoodie Love Bombing.
-- **Moments:** (1) Hero 3D Coverflow ikonik dengan 3 foto lookbook DEABLA (`hero-banner.webp`, `Love Bombing.webp`, `blog-banner.webp`) bersisi kiri-kanan blur dan autoplay otomatis 3,6 detik, serta Editorial Spec & CTA Strip di bawahnya; (2) Product Inspection Sheet di Home beserta Live Thermal Receipt preview 2-kolom di halaman `/contact`.
+- **Moments:** (1) Hero 3D Coverflow ikonik dengan 3 foto lookbook DEABLA (`hero-banner.webp`, `Love Bombing.webp`, `blog-banner.webp`) yang digerakkan fisika pegas `requestAnimationFrame` (damping/response Apple Fluid Interfaces), mendukung drag/swipe langsung 1:1 dengan proyeksi momentum serta autoplay 3,6 detik; (2) Product Inspection Sheet di Home beserta Live Thermal Receipt preview 2-kolom dan sheet materialisasi modal di `/contact`.
 - **Signature:** Label teknis garmen ala woven care-tag (`DROP 01 / 310 GSM / DBL-LB01`) dengan hairline border 1px yang konsisten di katalog, jurnal, dan struk belanja.
 
 ---
@@ -47,16 +47,16 @@ Atmosfer antarmuka dirancang seperti lookbook streetwear independen di atas beto
 ---
 
 ## 3. Typography Rules
-- **Display / Judul:** `Space Grotesk` (bobot 500 dan 600), sentence case, tracking `-0.025em` pada ukuran besar, tinggi baris `1.05` sampai `1.15`.
-- **Body / UI:** `Instrument Sans` (bobot 400 dan 500), panjang baris maksimal 60-65 karakter (`max-w-[60ch]`), tinggi baris santai `1.6`.
+- **Display / Judul:** `SF Pro Display` / `Space Grotesk` (bobot 500 dan 600), `font-optical-sizing: auto`, sentence case, tracking `-0.025em` pada ukuran besar, tinggi baris `1.05` sampai `1.15`.
+- **Body / UI:** System Apple UI (`-apple-system`, `BlinkMacSystemFont`, `SF Pro Text`, `Instrument Sans`), `font-optical-sizing: auto`, panjang baris maksimal 60-65 karakter (`max-w-[60ch]`), tinggi baris santai `1.6`.
 - **Mono / Data:** `JetBrains Mono` (bobot 400 dan 500) dengan `font-variant-numeric: tabular-nums` khusus untuk harga Rupiah, gramasi (`310 GSM`), ukuran sentimeter (`58 cm`), kode invoice, dan label care-tag.
 - **Aturan Ketat:** Dilarang menggunakan `Inter`, bobot `800-900`, huruf kapital penuh dengan tracking ekstrem pada label kecil, penekanan miring (`italic`), dan karakter em dash.
 
 ---
 
 ## 4. Component Stylings
-- **Buttons:** Tinggi minimum `44px` (`min-h-[44px]`), radius `10px`, tanpa shadow neon dan tanpa gradasi warna. Tombol primer memakai isi solid `#C22A72`, tombol sekunder memakai latar `var(--bg-raised)` dengan border 1px. Efek tekan menggunakan `transform: scale(0.98)`.
-- **Panels & Cards:** Radius luar `16px`, radius media internal `12px`, radius kontrol `10px`, radius care-tag `6px` (mengikuti aturan nested radius). Kedalaman pada mode gelap memakai perbedaan langkah permukaan dan hairline border 1px.
+- **Buttons:** Tinggi minimum `44px` (`min-h-[44px]`), radius `12px`, tanpa shadow neon dan tanpa gradasi warna. Tombol primer memakai isi solid `#C22A72` dengan specular highlight halus di sisi atas, sedangkan kontrol sekunder memakai latar `var(--bg-raised)` atau material translucent `.apple-glass`. Feedback tekan merespons instan saat pointer-down (`transform: scale(0.97)` dalam `100ms ease-out`).
+- **Panels & Navigation Chrome:** Navbar memakai material translucent `.apple-header` (`backdrop-filter: blur(22px) saturate(180%)`) dengan scroll-edge fade dan segmented control `.apple-segmented` untuk tab navigasi/spesifikasi/pembayaran. Panel memakai `.apple-surface` (radius `20px`, hairline border 1px, specular top highlight).
 - **Inputs & Forms:** Label eksplisit di atas input (`<label for="...">`), tinggi minimum `44px`, radius `10px`, border fokus jelas, helper text di bawah jika perlu, dan pesan error inline (`role="alert"`).
 - **Empty, Loading, & Error States:** Preview struk menampilkan label `Belum diisi` secara jujur saat input kosong; tombol submit menampilkan status memuat `Menyimpan pesanan...` saat mengirim data; kegagalan server menampilkan banner error inline dengan instruksi coba ulang tanpa membuka modal palsu.
 
@@ -74,7 +74,8 @@ Atmosfer antarmuka dirancang seperti lookbook streetwear independen di atas beto
 ## 6. Motion & Interaction
 - Satu kurva easing untuk seluruh UI: `cubic-bezier(0.22, 1, 0.36, 1)`.
 - Durasi hover/press `120-180ms`, menu/modal `160-220ms`, animasi masuk utama `380ms` hanya melalui `transform` dan `opacity`.
-- Tidak ada `animate-pulse`, tidak ada `transition-all`; autoplay carousel 3,6 detik pada hero berjalan otomatis dan halus, sementara CSS tetap menghormati `@media (prefers-reduced-motion: reduce)`.
+- Gerak hero Cover Flow memakai pegas Apple (`dampingRatio 1.0` untuk autoplay/tombol, `0.85` untuk pelepasan gesture dengan proyeksi momentum) via `requestAnimationFrame` pada properti compositor (`transform`, `opacity`) tanpa `transition-all`.
+- Dukungan aksesibilitas sistem lengkap: `@media (prefers-reduced-motion: reduce)`, `@media (prefers-reduced-transparency: reduce)`, dan `@media (prefers-contrast: more)`.
 - Menghormati `@media (prefers-reduced-motion: reduce)` secara penuh.
 
 ---
