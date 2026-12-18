@@ -144,9 +144,9 @@
                                 @click="goToSlide(index)"
                                 :aria-label="'Tampilkan slide ' + slide.title + ': ' + slide.subtitle"
                                 :aria-current="index === currentIndex ? 'true' : 'false'"
-                                class="absolute transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform focus-visible:outline-2"
+                                class="absolute coverflow-slide focus-visible:outline-2"
                                 :class="{
-                                    'scale-100 opacity-100 z-30 translate-x-0 blur-0': index === currentIndex,
+                                    'scale-100 opacity-100 z-30 translate-x-0 blur-0 grayscale-0': index === currentIndex,
                                     'scale-75 opacity-45 z-10 -translate-x-[58%] sm:-translate-x-[70%] blur-[3px] grayscale-[25%]': index === (currentIndex - 1 + slides.length) % slides.length,
                                     'scale-75 opacity-45 z-10 translate-x-[58%] sm:translate-x-[70%] blur-[3px] grayscale-[25%]': index === (currentIndex + 1) % slides.length
                                 }">

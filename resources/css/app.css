@@ -160,6 +160,13 @@ html.theme-light .deabla-logo-mark {
     transform: scale(0.98);
 }
 
+.coverflow-slide {
+    transition-property: translate, scale, transform, opacity, filter;
+    transition-duration: 700ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: translate, scale, opacity, filter;
+}
+
 @keyframes deabla-enter {
     from {
         opacity: 0;
