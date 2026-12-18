@@ -6,7 +6,7 @@ Dial: ENERGY 2 / RHYTHM 3 / MOTION 2
 - **Product:** Toko streetwear resmi DEABLA (DEABLACENTERR.ID, Bekasi) untuk zip hoodie boxy heavyweight 310 GSM ("Love Bombing"), lookbook editorial, jurnal material, dan checkout nota PNG serta QRIS/BCA dan WhatsApp.
 - **Character:** Mentah (raw), berat (heavyweight), editorial, tajam.
 - **World:** Parkiran beton bertingkat, tangga semen kota, cotton fleece hitam 310 GSM yang kaku, dan sablon pink tajam khas grafik hoodie Love Bombing.
-- **Moments:** (1) Hero asymmetric split dengan panggung 4 foto lookbook asli (`hero-banner.png`, `blog-banner.png`, `repantangga.png`, `o.png`) dan switcher manual `01 / 04`; (2) Product Inspection Sheet di Home beserta Live Thermal Receipt preview 2-kolom di halaman `/contact`.
+- **Moments:** (1) Hero 3D Coverflow ikonik dengan 3 foto lookbook DEABLA (`hero-banner.webp`, `Love Bombing.webp`, `blog-banner.webp`) bersisi kiri-kanan blur, autoplay 3,6 detik dengan kontrol Jeda/Putar, hover pause, serta Editorial Spec & CTA Strip di bawahnya; (2) Product Inspection Sheet di Home beserta Live Thermal Receipt preview 2-kolom di halaman `/contact`.
 - **Signature:** Label teknis garmen ala woven care-tag (`DROP 01 / 310 GSM / DBL-LB01`) dengan hairline border 1px yang konsisten di katalog, jurnal, dan struk belanja.
 
 ---
@@ -65,7 +65,7 @@ Atmosfer antarmuka dirancang seperti lookbook streetwear independen di atas beto
 ## 5. Layout Principles
 - Skala spasi kelipatan `4px` (`4, 8, 12, 16, 24, 32, 48, 64, 96`).
 - Arsitektur CSS Grid dengan batas lebar `max-w-7xl` untuk halaman utama dan `max-w-6xl` untuk jurnal dan checkout.
-- Hero memakai komposisi asimetris 12 kolom (`min-h-[calc(100dvh-64px)]`), bukan kotak rata tengah standar.
+- Hero memakai panggung 3D Coverflow 3-foto di atas diikuti Editorial Spec & CTA Strip 12 kolom di bawahnya.
 - Ritme antarbagian dibuat bervariasi: Hero split asimetris -> Product Inspection Sheet 2 kolom -> Ledger komitmen horizontal bernomor `01-03`.
 - Di bawah `768px`, semua grid multi-kolom runtuh menjadi 1 kolom tanpa overflow horizontal.
 
@@ -74,7 +74,7 @@ Atmosfer antarmuka dirancang seperti lookbook streetwear independen di atas beto
 ## 6. Motion & Interaction
 - Satu kurva easing untuk seluruh UI: `cubic-bezier(0.22, 1, 0.36, 1)`.
 - Durasi hover/press `120-180ms`, menu/modal `160-220ms`, animasi masuk utama `380ms` hanya melalui `transform` dan `opacity`.
-- Tidak ada `animate-pulse`, tidak ada `transition-all`, tidak ada autoplay carousel yang berjalan sendiri tanpa kendali pengguna.
+- Tidak ada `animate-pulse`, tidak ada `transition-all`; autoplay carousel 3,6 detik pada hero selalu menghormati tombol Jeda/Putar, pause saat hover, dan `@media (prefers-reduced-motion: reduce)`.
 - Menghormati `@media (prefers-reduced-motion: reduce)` secara penuh.
 
 ---

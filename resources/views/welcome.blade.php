@@ -16,34 +16,78 @@
         slides: [
             {
                 image: '{{ asset('images/hero-banner.webp') }}',
-                title: 'Lookbook 01',
-                subtitle: 'Love Bombing Zip Hoodie (Depan & Belakang)',
-                alt: 'Dua model mengenakan DEABLA Zip Hoodie Love Bombing hitam di area parkir beton'
+                title: 'New Drop 2026',
+                subtitle: 'Love Bombing Zip Hoodie',
+                alt: 'Dua model mengenakan DEABLA Zip Hoodie Love Bombing hitam di area parkir beton',
+                fit: 'cover-top'
+            },
+            {
+                image: '{{ asset('images/Love%20Bombing.webp') }}',
+                title: 'Studio Detail',
+                subtitle: 'Heavyweight Cotton Fleece 310 GSM',
+                alt: 'Foto produk studio DEABLA Zip Hoodie Love Bombing tampak depan dan belakang',
+                fit: 'cover-center'
             },
             {
                 image: '{{ asset('images/blog-banner.webp') }}',
-                title: 'Lookbook 02',
-                subtitle: 'Siluet Boxy Oversized di Ruang Urban',
-                alt: 'Editorial lookbook dua model mengenakan DEABLA Zip Hoodie di tangga semen'
-            },
-            {
-                image: '{{ asset('images/repantangga.webp') }}',
-                title: 'Lookbook 03',
-                subtitle: 'Konstruksi Bahu Jatuh & Double-Layer Hood',
-                alt: 'Tampilan atas potongan bahu boxy DEABLA Zip Hoodie di tangga beton'
-            },
-            {
-                image: '{{ asset('images/o.webp') }}',
-                title: 'Lookbook 04',
-                subtitle: 'Heavyweight Cotton Fleece 310 GSM',
-                alt: 'Tampilan belakang dan depan sablon grafis pink DEABLA Love Bombing'
+                title: 'Editorial Look',
+                subtitle: 'Signature Streetwear Style',
+                alt: 'Editorial lookbook dua model mengenakan DEABLA Zip Hoodie di tangga semen',
+                fit: 'cover-top'
             }
         ],
+        autoplayTimer: null,
+        isPaused: false,
+        hoverPaused: false,
+        reducedMotion: false,
+        startAutoplay() {
+            if (this.autoplayTimer) {
+                clearInterval(this.autoplayTimer);
+                this.autoplayTimer = null;
+            }
+            if (this.reducedMotion || this.isPaused) {
+                return;
+            }
+            this.autoplayTimer = setInterval(() => {
+                if (!this.isPaused && !this.hoverPaused) {
+                    this.currentIndex = (this.currentIndex + 1) % this.slides.length;
+                }
+            }, 3600);
+        },
+        resetAutoplay() {
+            if (!this.reducedMotion && !this.isPaused) {
+                this.startAutoplay();
+            }
+        },
         nextSlide() {
             this.currentIndex = (this.currentIndex + 1) % this.slides.length;
+            this.resetAutoplay();
         },
         prevSlide() {
             this.currentIndex = (this.currentIndex - 1 + this.slides.length) % this.slides.length;
+            this.resetAutoplay();
+        },
+        goToSlide(index) {
+            this.currentIndex = index;
+            this.resetAutoplay();
+        },
+        toggleAutoplay() {
+            this.isPaused = !this.isPaused;
+            if (this.isPaused) {
+                if (this.autoplayTimer) {
+                    clearInterval(this.autoplayTimer);
+                    this.autoplayTimer = null;
+                }
+            } else {
+                this.reducedMotion = false;
+                this.startAutoplay();
+            }
+        },
+        destroy() {
+            if (this.autoplayTimer) {
+                clearInterval(this.autoplayTimer);
+                this.autoplayTimer = null;
+            }
         },
         galleryIndex: 0,
         gallery: [
@@ -93,6 +137,14 @@
             try {
                 this.savedWishlist = localStorage.getItem('deabla_saved_drop01') === '1';
             } catch (e) {}
+
+            try {
+                this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            } catch (e) {}
+
+            if (!this.reducedMotion) {
+                this.startAutoplay();
+            }
         },
         toggleSaved() {
             this.savedWishlist = !this.savedWishlist;
@@ -102,120 +154,165 @@
         }
      }">
 
-    <!-- 1. ASYMMETRIC EDITORIAL HERO -->
-    <section class="min-h-[calc(100dvh-64px)] flex items-center py-10 sm:py-14">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <!-- 1. 3-PHOTO 3D COVERFLOW HERO & EDITORIAL SPEC STRIP -->
+    <section class="relative pt-8 sm:pt-12 pb-14 sm:pb-16 overflow-x-clip">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <div class="lg:col-span-6 space-y-6 animate-enter">
-                <div>
-                    <span class="care-tag">DROP 01 / DBL-LB01 / 310 GSM</span>
-                </div>
+            <!-- Stage Carousel 3D Coverflow (3 Foto Ikonik DEABLA) -->
+            <div class="space-y-5"
+                 role="region"
+                 aria-roledescription="carousel"
+                 aria-label="DEABLA Official Lookbook"
+                 @mouseenter="hoverPaused = true"
+                 @mouseleave="hoverPaused = false"
+                 @keydown.arrow-left.prevent="prevSlide()"
+                 @keydown.arrow-right.prevent="nextSlide()">
 
-                <h1 class="font-display text-[clamp(2.25rem,4.6vw,3.75rem)] font-medium leading-[1.05] tracking-[-0.025em] text-[var(--text-primary)]">
-                    Zip hoodie boxy 310 GSM untuk karakter harian
-                </h1>
-
-                <p class="text-[15px] sm:text-base leading-7 text-[var(--text-secondary)] max-w-[50ch]">
-                    Koleksi perdana DEABLA Love Bombing memadukan siluet boxy oversized dengan kain cotton fleece 310 GSM yang kaku, kupluk double-layer yang tegap, serta sablon high-density.
-                </p>
-
-                <p class="font-mono-data text-xs sm:text-sm text-[var(--text-muted)]">
-                    Wear your style, own with your story. DBLA for DEABLA
-                </p>
-
-                <div class="flex flex-wrap items-center gap-3 pt-1">
-                    <a href="#produk-flagship"
-                       class="btn-primary inline-flex items-center justify-center px-5 text-sm font-medium">
-                        Lihat detail Love Bombing
-                    </a>
-                    <a href="{{ url('/contact') }}"
-                       class="btn-secondary inline-flex items-center justify-center px-5 text-sm font-medium">
-                        Langsung pesan
-                    </a>
-                </div>
-
-                <dl class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-6 border-t border-[var(--border-subtle)] max-w-md">
-                    <div>
-                        <dt class="text-xs text-[var(--text-muted)]">Harga resmi</dt>
-                        <dd class="font-mono-data text-sm sm:text-base font-medium text-[var(--text-primary)] mt-1">
-                            Rp {{ number_format($displayPrice, 0, ',', '.') }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-[var(--text-muted)]">Ketersediaan</dt>
-                        <dd class="font-mono-data text-sm sm:text-base font-medium mt-1"
-                            style="color: {{ $displayStock > 0 ? 'var(--positive)' : 'var(--negative)' }};">
-                            {{ $displayStock > 0 ? $displayStock . ' pcs siap' : 'Stok habis' }}
-                        </dd>
-                    </div>
-                    <div class="col-span-2 sm:col-span-1">
-                        <dt class="text-xs text-[var(--text-muted)]">Ukuran</dt>
-                        <dd class="font-mono-data text-sm sm:text-base font-medium text-[var(--text-primary)] mt-1">
-                            M, L, XL, XXL
-                        </dd>
-                    </div>
-                </dl>
-            </div>
-
-            <div class="lg:col-span-6 space-y-4">
-                <div class="aspect-[3/4] max-h-[600px] w-full rounded-[16px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-                    <img src="{{ asset('images/hero-banner.webp') }}"
-                         :src="slides[currentIndex].image"
-                         :alt="slides[currentIndex].alt"
-                         width="900"
-                         height="1200"
-                         fetchpriority="high"
-                         class="w-full h-full object-cover object-top">
-                </div>
-
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
-                    <div class="space-y-0.5">
-                        <p class="font-mono-data text-xs text-[var(--accent-ink)]"
-                           x-text="slides[currentIndex].title">Lookbook 01</p>
-                        <p class="text-sm font-medium text-[var(--text-primary)]"
-                           x-text="slides[currentIndex].subtitle">Love Bombing Zip Hoodie (Depan & Belakang)</p>
-                    </div>
-
-                    <div class="flex items-center gap-2 shrink-0">
-                        <span class="font-mono-data text-xs text-[var(--text-muted)] mr-1"
-                              x-text="String(currentIndex + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0')">01 / 04</span>
-
-                        <button type="button"
-                                @click="prevSlide()"
-                                aria-label="Foto lookbook sebelumnya"
-                                class="min-w-[44px] min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-150">
-                            <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M15 18l-6-6 6-6"></path>
-                            </svg>
-                        </button>
-
-                        <button type="button"
-                                @click="nextSlide()"
-                                aria-label="Foto lookbook berikutnya"
-                                class="min-w-[44px] min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-150">
-                            <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M9 18l6-6-6-6"></path>
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-4 gap-3" role="group" aria-label="Pilih foto lookbook">
+                <div class="relative w-full max-w-4xl mx-auto h-[360px] sm:h-[470px] flex items-center justify-center">
                     <template x-for="(slide, index) in slides" :key="index">
                         <button type="button"
-                                @click="currentIndex = index"
-                                :aria-label="'Tampilkan ' + slide.title"
-                                :aria-pressed="(currentIndex === index).toString()"
-                                :class="currentIndex === index ? 'border-[var(--accent-ink)]' : 'border-[var(--border-subtle)] opacity-70 hover:opacity-100'"
-                                class="min-h-[56px] h-16 rounded-[10px] overflow-hidden border bg-[var(--bg-surface)] transition-opacity duration-150">
-                            <img :src="slide.image"
-                                 :alt="slide.title"
-                                 width="900"
-                                 height="1200"
-                                 loading="lazy"
-                                 class="w-full h-full object-cover object-top">
+                                @click="goToSlide(index)"
+                                :aria-label="'Tampilkan slide ' + slide.title + ': ' + slide.subtitle"
+                                :aria-current="index === currentIndex ? 'true' : 'false'"
+                                class="absolute transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform focus-visible:outline-2"
+                                :class="{
+                                    'scale-100 opacity-100 z-30 translate-x-0 blur-0': index === currentIndex,
+                                    'scale-75 opacity-45 z-10 -translate-x-[58%] sm:-translate-x-[70%] blur-[3px] grayscale-[25%]': index === (currentIndex - 1 + slides.length) % slides.length,
+                                    'scale-75 opacity-45 z-10 translate-x-[58%] sm:translate-x-[70%] blur-[3px] grayscale-[25%]': index === (currentIndex + 1) % slides.length
+                                }">
+                            <div class="w-[244px] sm:w-[336px] aspect-[4/5] rounded-[16px] overflow-hidden border bg-[var(--bg-surface)] relative text-left"
+                                 :class="index === currentIndex ? 'border-[var(--border-strong)] shadow-2xl' : 'border-[var(--border-subtle)]'">
+                                <img :src="slide.image"
+                                     :alt="slide.alt"
+                                     width="900"
+                                     height="1200"
+                                     :fetchpriority="index === 0 ? 'high' : 'auto'"
+                                     :class="slide.fit === 'cover-center' ? 'object-cover object-center' : 'object-cover object-top'"
+                                     class="w-full h-full">
+
+                                <div class="absolute inset-0 bg-[#0D0D0F]/55 transition-opacity duration-500 pointer-events-none"
+                                     :class="index === currentIndex ? 'opacity-0' : 'opacity-45'"></div>
+
+                                <div x-show="index === currentIndex"
+                                     class="absolute top-3.5 left-3.5 z-30 bg-[#111113]/85 text-[#EA6DA7] border border-white/15 backdrop-blur-sm rounded-[6px] px-2.5 py-1 font-mono-data text-[11px] font-medium">
+                                    <span x-text="slide.title">New Drop 2026</span>
+                                </div>
+                            </div>
                         </button>
                     </template>
+
+                    <button type="button"
+                            @click="prevSlide()"
+                            aria-label="Foto lookbook sebelumnya"
+                            class="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 z-40 min-w-[44px] min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-page)]/85 backdrop-blur-sm hover:bg-[var(--accent-solid)] hover:text-white hover:border-transparent text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-150">
+                        <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M15 18l-6-6 6-6"></path>
+                        </svg>
+                    </button>
+
+                    <button type="button"
+                            @click="nextSlide()"
+                            aria-label="Foto lookbook berikutnya"
+                            class="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 z-40 min-w-[44px] min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-page)]/85 backdrop-blur-sm hover:bg-[var(--accent-solid)] hover:text-white hover:border-transparent text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-150">
+                        <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18l6-6-6-6"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Caption, 3 Indicator Dots & Pause/Play Control -->
+                <div class="flex flex-col items-center justify-center text-center gap-2">
+                    <div class="space-y-0.5">
+                        <p class="font-mono-data text-xs text-[var(--accent-ink)]"
+                           x-text="slides[currentIndex].subtitle">Love Bombing Zip Hoodie</p>
+                        <p class="font-display text-sm font-medium tracking-tight text-[var(--text-primary)]">
+                            DEABLA Official Lookbook
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-3">
+                        <div class="flex items-center justify-center" role="group" aria-label="Pilih slide lookbook">
+                            <template x-for="(slide, index) in slides" :key="index">
+                                <button type="button"
+                                        @click="goToSlide(index)"
+                                        :aria-label="'Slide ' + (index + 1) + ': ' + slide.title"
+                                        :aria-pressed="(currentIndex === index).toString()"
+                                        class="min-h-[44px] px-1.5 inline-flex items-center justify-center">
+                                    <span class="h-2 rounded-full transition-[width,background-color] duration-300"
+                                          :class="currentIndex === index ? 'w-9 bg-[var(--accent-solid)]' : 'w-2.5 bg-[var(--border-strong)] hover:bg-[var(--text-secondary)]'"></span>
+                                </button>
+                            </template>
+                        </div>
+
+                        <button type="button"
+                                @click="toggleAutoplay()"
+                                :aria-pressed="isPaused.toString()"
+                                class="min-h-[44px] px-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-mono-data text-xs inline-flex items-center gap-1.5 transition-colors duration-150">
+                            <svg x-show="!isPaused && !reducedMotion" aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10 4H6v16h4V4zM18 4h-4v16h4V4z"></path>
+                            </svg>
+                            <svg x-show="isPaused || reducedMotion" x-cloak aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                            </svg>
+                            <span x-text="(isPaused || reducedMotion) ? 'Putar' : 'Jeda'">Jeda</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Editorial Spec & CTA Strip -->
+            <div class="mt-8 sm:mt-10 pt-8 border-t border-[var(--border-subtle)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-end animate-enter">
+                <div class="lg:col-span-7 space-y-4">
+                    <div>
+                        <span class="care-tag">DROP 01 / DBL-LB01 / 310 GSM</span>
+                    </div>
+
+                    <h1 class="font-display text-[clamp(2rem,4vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.025em] text-[var(--text-primary)]">
+                        Zip hoodie boxy 310 GSM untuk karakter harian
+                    </h1>
+
+                    <p class="text-[15px] sm:text-base leading-7 text-[var(--text-secondary)] max-w-[54ch]">
+                        Koleksi perdana DEABLA Love Bombing memadukan siluet boxy oversized dengan kain cotton fleece 310 GSM yang kaku, kupluk double-layer yang tegap, serta sablon high-density.
+                    </p>
+
+                    <p class="font-mono-data text-xs sm:text-sm text-[var(--text-muted)]">
+                        Wear your style, own with your story. DBLA for DEABLA
+                    </p>
+                </div>
+
+                <div class="lg:col-span-5 space-y-5">
+                    <dl class="grid grid-cols-2 sm:grid-cols-3 gap-4 pb-5 border-b border-[var(--border-subtle)]">
+                        <div>
+                            <dt class="text-xs text-[var(--text-muted)]">Harga resmi</dt>
+                            <dd class="font-mono-data text-sm sm:text-base font-medium text-[var(--text-primary)] mt-1">
+                                Rp {{ number_format($displayPrice, 0, ',', '.') }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-[var(--text-muted)]">Ketersediaan</dt>
+                            <dd class="font-mono-data text-sm sm:text-base font-medium mt-1"
+                                style="color: {{ $displayStock > 0 ? 'var(--positive)' : 'var(--negative)' }};">
+                                {{ $displayStock > 0 ? $displayStock . ' pcs siap' : 'Stok habis' }}
+                            </dd>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1">
+                            <dt class="text-xs text-[var(--text-muted)]">Ukuran</dt>
+                            <dd class="font-mono-data text-sm sm:text-base font-medium text-[var(--text-primary)] mt-1">
+                                M, L, XL, XXL
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <a href="#produk-flagship"
+                           class="btn-primary inline-flex items-center justify-center px-5 text-sm font-medium">
+                            Lihat detail Love Bombing
+                        </a>
+                        <a href="{{ url('/contact') }}"
+                           class="btn-secondary inline-flex items-center justify-center px-5 text-sm font-medium">
+                            Langsung pesan
+                        </a>
+                    </div>
                 </div>
             </div>
 
