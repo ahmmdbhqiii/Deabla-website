@@ -1,17 +1,43 @@
 @extends('layouts.app')
 
-@section('content')
-<div class="min-h-screen selection:bg-pink-500 selection:text-white pb-28 overflow-x-hidden transition-colors duration-700 relative"
-     x-data="{ 
-        // State untuk Mode Terang / Gelap
-        isLightMode: false,
+@section('title', 'DEABLA | Heavyweight Streetwear 310 GSM')
 
-        // State untuk Carousel Model di Atas (Autoplay 3.6 Detik dengan Smooth 3D Coverflow)
+@php
+    $flagship = $products->first();
+    $displayName = $flagship?->name ?? 'DEABLA Zip Hoodie - Love Bombing';
+    $displayPrice = (int) ($flagship?->price ?? 350000);
+    $displayStock = (int) ($flagship?->stock ?? 0);
+    $flagshipImage = $flagship?->image ?? 'Love Bombing.webp';
+@endphp
+
+@section('content')
+<div x-data="{
         currentIndex: 0,
         slides: [
-            { image: '{{ asset('images/hero-banner.png') }}', title: 'New Drop 2026', subtitle: 'Love Bombing Zip Hoodie' },
-            { image: '{{ asset('images/Love%20Bombing.png') }}', title: 'Studio Detail', subtitle: 'Heavyweight Cotton Fleece 310 GSM' },
-            { image: '{{ asset('images/blog-banner.png') }}', title: 'Editorial Look', subtitle: 'Signature Streetwear Style' }
+            {
+                image: '{{ asset('images/hero-banner.webp') }}',
+                title: 'Lookbook 01',
+                subtitle: 'Love Bombing Zip Hoodie (Depan & Belakang)',
+                alt: 'Dua model mengenakan DEABLA Zip Hoodie Love Bombing hitam di area parkir beton'
+            },
+            {
+                image: '{{ asset('images/blog-banner.webp') }}',
+                title: 'Lookbook 02',
+                subtitle: 'Siluet Boxy Oversized di Ruang Urban',
+                alt: 'Editorial lookbook dua model mengenakan DEABLA Zip Hoodie di tangga semen'
+            },
+            {
+                image: '{{ asset('images/repantangga.webp') }}',
+                title: 'Lookbook 03',
+                subtitle: 'Konstruksi Bahu Jatuh & Double-Layer Hood',
+                alt: 'Tampilan atas potongan bahu boxy DEABLA Zip Hoodie di tangga beton'
+            },
+            {
+                image: '{{ asset('images/o.webp') }}',
+                title: 'Lookbook 04',
+                subtitle: 'Heavyweight Cotton Fleece 310 GSM',
+                alt: 'Tampilan belakang dan depan sablon grafis pink DEABLA Love Bombing'
+            }
         ],
         nextSlide() {
             this.currentIndex = (this.currentIndex + 1) % this.slides.length;
@@ -19,301 +45,502 @@
         prevSlide() {
             this.currentIndex = (this.currentIndex - 1 + this.slides.length) % this.slides.length;
         },
-        autoplayTimer: null,
-        startAutoplay() {
-            this.autoplayTimer = setInterval(() => {
-                this.nextSlide();
-            }, 3600);
-        },
-
-        // State untuk Fitur Like Interaktif
-        liked: false,
-        likeCount: 1420,
-        toggleLike() {
-            if (this.liked) {
-                this.liked = false;
-                this.likeCount--;
-            } else {
-                this.liked = true;
-                this.likeCount++;
+        galleryIndex: 0,
+        gallery: [
+            {
+                image: '{{ asset('images/' . rawurlencode($flagshipImage)) }}',
+                label: 'Studio Flat-Lay',
+                alt: 'Foto produk studio DEABLA Zip Hoodie Love Bombing tampak depan dan belakang',
+                fit: 'contain',
+                width: 703,
+                height: 1247
+            },
+            {
+                image: '{{ asset('images/hero-banner.webp') }}',
+                label: 'On-Body Depan',
+                alt: 'Model mengenakan DEABLA Zip Hoodie Love Bombing tampak depan dan belakang',
+                fit: 'cover',
+                width: 900,
+                height: 1200
+            },
+            {
+                image: '{{ asset('images/blog-banner.webp') }}',
+                label: 'On-Body Tangga',
+                alt: 'Foto editorial pemakaian DEABLA Zip Hoodie di tangga beton',
+                fit: 'cover',
+                width: 900,
+                height: 1200
+            },
+            {
+                image: '{{ asset('images/o.webp') }}',
+                label: 'Detail Grafis',
+                alt: 'Detail sablon belakang dan ritsleting DEABLA Zip Hoodie saat dikenakan',
+                fit: 'cover',
+                width: 900,
+                height: 1200
             }
-        },
-
-        // State untuk Preview Produk di Bawah
-        activeProductImage: '{{ asset('images/Love%20Bombing.png') }}',
+        ],
         activeTab: 'specs',
-        selectedSize: 'L'
-     }"
-     x-init="startAutoplay()"
-     :class="isLightMode ? 'bg-[#f8f9fa] text-gray-900' : 'bg-[#050505] text-white'">
+        selectedSize: 'L',
+        sizes: [
+            { code: 'M', chest: '58 cm', length: '70 cm' },
+            { code: 'L', chest: '61 cm', length: '72 cm' },
+            { code: 'XL', chest: '64 cm', length: '75 cm' },
+            { code: 'XXL', chest: '67 cm', length: '78 cm' }
+        ],
+        savedWishlist: false,
+        init() {
+            try {
+                this.savedWishlist = localStorage.getItem('deabla_saved_drop01') === '1';
+            } catch (e) {}
+        },
+        toggleSaved() {
+            this.savedWishlist = !this.savedWishlist;
+            try {
+                localStorage.setItem('deabla_saved_drop01', this.savedWishlist ? '1' : '0');
+            } catch (e) {}
+        }
+     }">
 
-    <!-- HEADER / NAVIGASI UTAMA (BERSIH DARI TOMBOL ADMIN) -->
-    <header class="w-full py-6 px-6 sm:px-12 flex items-center justify-between max-w-7xl mx-auto border-b transition-colors duration-500 sticky top-0 z-50 backdrop-blur-xl"
-            :class="isLightMode ? 'bg-white/80 border-gray-200' : 'bg-black/80 border-white/10'">
-        <div class="flex items-center gap-3">
-            <span class="font-black text-xl tracking-tighter uppercase">DEABLA<span class="text-pink-500">.</span></span>
-        </div>
+    <!-- 1. ASYMMETRIC EDITORIAL HERO -->
+    <section class="min-h-[calc(100dvh-64px)] flex items-center py-10 sm:py-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
 
-        <div class="flex items-center gap-4">
-            <!-- TOMBOL TOGGLE DARK / LIGHT MODE -->
-            <button @click="isLightMode = !isLightMode" 
-                    class="px-4 py-2.5 rounded-2xl border text-xs font-black uppercase tracking-wider transition-all duration-300 shadow-sm flex items-center gap-2"
-                    :class="isLightMode ? 'bg-gray-100 border-gray-300 text-gray-800 hover:bg-gray-200' : 'bg-zinc-900 border-white/15 text-white hover:bg-zinc-800'">
-                <span x-show="!isLightMode">Light Mode</span>
-                <span x-show="isLightMode" x-cloak>Dark Mode</span>
-            </button>
-        </div>
-    </header>
-    
-    <!-- 1. HERO SECTION: CAROUSEL 3D DENGAN SISI KIRI KANAN BLUR PERMANEN & AUTOPLAY 3.6 DETIK -->
-    <section class="relative pt-12 pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto overflow-hidden">
-        <!-- Glow Light Accent -->
-        <div class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] sm:w-[750px] h-[450px] sm:h-[750px] bg-pink-600/10 rounded-full blur-[180px] pointer-events-none"></div>
+            <div class="lg:col-span-6 space-y-6 animate-enter">
+                <div>
+                    <span class="care-tag">DROP 01 / DBL-LB01 / 310 GSM</span>
+                </div>
 
-        <div class="space-y-10 relative z-10">
-            
-            <!-- CONTAINER UTAMA CAROUSEL -->
-            <div class="relative w-full max-w-4xl mx-auto h-[420px] sm:h-[520px] flex items-center justify-center">
-                
-                <template x-for="(slide, index) in slides" :key="index">
-                    <div class="absolute transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] flex items-center justify-center cursor-pointer will-change-transform"
-                         :class="{
-                            // FOKUS UTAMA DI TENGAH
-                            'scale-100 opacity-100 z-30 translate-x-0 blur-0 shadow-2xl': index === currentIndex,
-                            
-                            // SISI KIRI PERMANEN KELIHATAN TAPI BLUR
-                            'scale-75 opacity-40 z-10 -translate-x-[60%] sm:-translate-x-[70%] blur-sm grayscale-[25%]': index === (currentIndex - 1 + slides.length) % slides.length,
-                            
-                            // SISI KANAN PERMANEN KELIHATAN TAPI BLUR
-                            'scale-75 opacity-40 z-10 translate-x-[60%] sm:translate-x-[70%] blur-sm grayscale-[25%]': index === (currentIndex + 1) % slides.length,
-                            
-                            // LAINNYA DISEMBUNYIKAN
-                            'scale-50 opacity-0 z-0 pointer-events-none': index !== currentIndex && index !== (currentIndex - 1 + slides.length) % slides.length && index !== (currentIndex + 1) % slides.length
-                         }"
-                         @click="currentIndex = index">
-                        
-                        <!-- KARTU FOTO -->
-                        <div class="w-[270px] sm:w-[350px] aspect-[4/5] rounded-[32px] overflow-hidden border border-white/20 bg-zinc-950 relative shadow-2xl group">
-                            <img :src="slide.image" alt="DEABLA Lookbook" class="w-full h-full object-cover">
-                            
-                            <div class="absolute inset-0 bg-black/25 transition-opacity duration-500" :class="index === currentIndex ? 'opacity-0' : 'opacity-50'"></div>
+                <h1 class="font-display text-[clamp(2.25rem,4.6vw,3.75rem)] font-medium leading-[1.05] tracking-[-0.025em] text-[var(--text-primary)]">
+                    Zip hoodie boxy 310 GSM untuk karakter harian
+                </h1>
 
-                            <div class="absolute top-4 left-4 z-30 px-3.5 py-1.5 rounded-full bg-black/80 backdrop-blur-md border border-white/10 text-[10px] font-black uppercase text-pink-400 tracking-wider shadow-lg" 
-                                 x-show="index === currentIndex" 
-                                 x-text="slides[currentIndex].title"></div>
-                        </div>
+                <p class="text-[15px] sm:text-base leading-7 text-[var(--text-secondary)] max-w-[50ch]">
+                    Koleksi perdana DEABLA Love Bombing memadukan siluet boxy oversized dengan kain cotton fleece 310 GSM yang kaku, kupluk double-layer yang tegap, serta sablon high-density.
+                </p>
+
+                <p class="font-mono-data text-xs sm:text-sm text-[var(--text-muted)]">
+                    Wear your style, own with your story. DBLA for DEABLA
+                </p>
+
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <a href="#produk-flagship"
+                       class="btn-primary inline-flex items-center justify-center px-5 text-sm font-medium">
+                        Lihat detail Love Bombing
+                    </a>
+                    <a href="{{ url('/contact') }}"
+                       class="btn-secondary inline-flex items-center justify-center px-5 text-sm font-medium">
+                        Langsung pesan
+                    </a>
+                </div>
+
+                <dl class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-6 border-t border-[var(--border-subtle)] max-w-md">
+                    <div>
+                        <dt class="text-xs text-[var(--text-muted)]">Harga resmi</dt>
+                        <dd class="font-mono-data text-sm sm:text-base font-medium text-[var(--text-primary)] mt-1">
+                            Rp {{ number_format($displayPrice, 0, ',', '.') }}
+                        </dd>
                     </div>
-                </template>
-
-                <!-- Tombol Navigasi Kiri Kanan -->
-                <button @click="prevSlide()" class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-40 w-12 h-12 rounded-full bg-black/80 hover:bg-pink-600 text-white flex items-center justify-center border border-white/20 transition shadow-xl text-sm active:scale-95">
-                    &larr;
-                </button>
-                <button @click="nextSlide()" class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-40 w-12 h-12 rounded-full bg-black/80 hover:bg-pink-600 text-white flex items-center justify-center border border-white/20 transition shadow-xl text-sm active:scale-95">
-                    &rarr;
-                </button>
+                    <div>
+                        <dt class="text-xs text-[var(--text-muted)]">Ketersediaan</dt>
+                        <dd class="font-mono-data text-sm sm:text-base font-medium mt-1"
+                            style="color: {{ $displayStock > 0 ? 'var(--positive)' : 'var(--negative)' }};">
+                            {{ $displayStock > 0 ? $displayStock . ' pcs siap' : 'Stok habis' }}
+                        </dd>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <dt class="text-xs text-[var(--text-muted)]">Ukuran</dt>
+                        <dd class="font-mono-data text-sm sm:text-base font-medium text-[var(--text-primary)] mt-1">
+                            M, L, XL, XXL
+                        </dd>
+                    </div>
+                </dl>
             </div>
 
-            <!-- Keterangan & Navigasi Dots -->
-            <div class="flex flex-col items-center justify-center pt-2 text-center space-y-3">
-                <div>
-                    <p class="text-[11px] sm:text-xs text-pink-500 font-bold uppercase tracking-widest block mb-1" x-text="slides[currentIndex].subtitle"></p>
-                    <h3 class="text-sm sm:text-base font-black uppercase tracking-tight" :class="isLightMode ? 'text-gray-900' : 'text-white'">DEABLA OFFICIAL LOOKBOOK</h3>
+            <div class="lg:col-span-6 space-y-4">
+                <div class="aspect-[3/4] max-h-[600px] w-full rounded-[16px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                    <img src="{{ asset('images/hero-banner.webp') }}"
+                         :src="slides[currentIndex].image"
+                         :alt="slides[currentIndex].alt"
+                         width="900"
+                         height="1200"
+                         fetchpriority="high"
+                         class="w-full h-full object-cover object-top">
                 </div>
-                
-                <div class="flex items-center justify-center gap-2">
-                    <template x-for="(slide, index) in slides">
-                        <button @click="currentIndex = index" 
-                                :class="currentIndex === index ? 'w-10 bg-pink-600 shadow-md shadow-pink-600/50' : (isLightMode ? 'w-2.5 bg-gray-300 hover:bg-gray-500' : 'w-2.5 bg-white/30 hover:bg-white/60')"
-                                class="h-2 rounded-full transition-all duration-300"></button>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+                    <div class="space-y-0.5">
+                        <p class="font-mono-data text-xs text-[var(--accent-ink)]"
+                           x-text="slides[currentIndex].title">Lookbook 01</p>
+                        <p class="text-sm font-medium text-[var(--text-primary)]"
+                           x-text="slides[currentIndex].subtitle">Love Bombing Zip Hoodie (Depan & Belakang)</p>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-mono-data text-xs text-[var(--text-muted)] mr-1"
+                              x-text="String(currentIndex + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0')">01 / 04</span>
+
+                        <button type="button"
+                                @click="prevSlide()"
+                                aria-label="Foto lookbook sebelumnya"
+                                class="min-w-[44px] min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-150">
+                            <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M15 18l-6-6 6-6"></path>
+                            </svg>
+                        </button>
+
+                        <button type="button"
+                                @click="nextSlide()"
+                                aria-label="Foto lookbook berikutnya"
+                                class="min-w-[44px] min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-150">
+                            <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 18l6-6-6-6"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-3" role="group" aria-label="Pilih foto lookbook">
+                    <template x-for="(slide, index) in slides" :key="index">
+                        <button type="button"
+                                @click="currentIndex = index"
+                                :aria-label="'Tampilkan ' + slide.title"
+                                :aria-pressed="(currentIndex === index).toString()"
+                                :class="currentIndex === index ? 'border-[var(--accent-ink)]' : 'border-[var(--border-subtle)] opacity-70 hover:opacity-100'"
+                                class="min-h-[56px] h-16 rounded-[10px] overflow-hidden border bg-[var(--bg-surface)] transition-opacity duration-150">
+                            <img :src="slide.image"
+                                 :alt="slide.title"
+                                 width="900"
+                                 height="1200"
+                                 loading="lazy"
+                                 class="w-full h-full object-cover object-top">
+                        </button>
                     </template>
                 </div>
             </div>
 
-            <!-- TEKS HEADLINE UTAMA & MOTTO BRAND -->
-            <div class="text-center space-y-6 max-w-3xl mx-auto pt-6">
-                <div class="inline-flex items-center gap-2 rounded-full bg-pink-500/10 px-4 py-1.5 text-xs font-extrabold text-pink-500 ring-1 ring-inset ring-pink-500/30">
-                    <span class="h-2 w-2 rounded-full bg-pink-500 animate-pulse"></span>
-                    Wear your style, own with your story! DBLA FOR DEABLA
+        </div>
+    </section>
+
+    <!-- 2. PRODUCT INSPECTION SHEET -->
+    <section id="produk-flagship" class="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div class="space-y-3">
+                    <span class="care-tag">PRODUCT SHEET / DBL-LB01</span>
+                    <h2 class="font-display text-[clamp(1.75rem,3vw,2.35rem)] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--text-primary)]">
+                        Detail produk dan spesifikasi
+                    </h2>
                 </div>
-
-                <h1 class="text-4xl sm:text-6xl font-black tracking-tight uppercase leading-none" :class="isLightMode ? 'text-gray-900' : 'text-white'">
-                    DEABLA<span class="text-pink-500">.</span> HOODIE & KNITWEAR
-                </h1>
-
-                <p class="text-xs sm:text-sm max-w-xl mx-auto leading-relaxed" :class="isLightMode ? 'text-gray-600' : 'text-gray-400'">
-                    Perpaduan siluet <em class="not-italic font-semibold" :class="isLightMode ? 'text-gray-900' : 'text-white'">Boxy oversized</em> modern dengan kekuatan material <em class="not-italic font-semibold" :class="isLightMode ? 'text-gray-900' : 'text-white'">heavyweight fleece</em> 310 GSM. Didesain untuk karakter tanpa kompromi.
+                <p class="text-sm text-[var(--text-secondary)] max-w-[44ch]">
+                    Periksa tampilan studio, foto pemakaian, konstruksi kain, dan panduan ukuran sebelum mengisi nota pesanan.
                 </p>
+            </div>
 
-                <!-- TOMBOL LIKE INTERAKTIF -->
-                <div class="pt-2 flex justify-center">
-                    <button @click="toggleLike()" 
-                            class="px-6 py-3.5 rounded-full border text-xs font-black uppercase tracking-wider transition-all duration-300 flex items-center gap-2.5 shadow-sm"
-                            :class="liked ? 'bg-pink-600 text-white border-pink-600 shadow-pink-600/30' : (isLightMode ? 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100 shadow-gray-200' : 'bg-zinc-900 border-white/15 text-gray-300 hover:bg-zinc-800')">
-                        <svg class="w-4 h-4 transition-transform duration-300" :class="liked ? 'scale-125 fill-current text-white' : 'fill-none stroke-current'" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-                        </svg>
-                        <span>Suka Produk Ini</span>
-                        <span class="ml-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono" :class="liked ? 'bg-black/20 text-white' : (isLightMode ? 'bg-gray-200 text-gray-700' : 'bg-white/10 text-gray-300')" x-text="likeCount"></span>
-                    </button>
+            <div class="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-8 lg:p-10">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+
+                    <!-- Kolom Kiri: Galeri Produk -->
+                    <div class="lg:col-span-6 space-y-4">
+                        <div class="aspect-[4/5] w-full rounded-[12px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-raised)] flex items-center justify-center">
+                            <img src="{{ asset('images/' . rawurlencode($flagshipImage)) }}"
+                                 :src="gallery[galleryIndex].image"
+                                 :alt="gallery[galleryIndex].alt"
+                                 :width="gallery[galleryIndex].width"
+                                 :height="gallery[galleryIndex].height"
+                                 loading="lazy"
+                                 :class="gallery[galleryIndex].fit === 'contain' ? 'object-contain p-4 sm:p-6' : 'object-cover object-top'"
+                                 class="w-full h-full">
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-3" role="group" aria-label="Pilih sudut pandang produk">
+                            <template x-for="(item, idx) in gallery" :key="idx">
+                                <button type="button"
+                                        @click="galleryIndex = idx"
+                                        :aria-label="'Lihat ' + item.label"
+                                        :aria-pressed="(galleryIndex === idx).toString()"
+                                        :class="galleryIndex === idx ? 'border-[var(--accent-ink)]' : 'border-[var(--border-subtle)] opacity-70 hover:opacity-100'"
+                                        class="min-h-[64px] h-20 rounded-[8px] overflow-hidden border bg-[var(--bg-raised)] transition-opacity duration-150">
+                                    <img :src="item.image"
+                                         :alt="item.label"
+                                         :width="item.width"
+                                         :height="item.height"
+                                         loading="lazy"
+                                         :class="item.fit === 'contain' ? 'object-contain p-1' : 'object-cover object-top'"
+                                         class="w-full h-full">
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Spesifikasi & Size Chart -->
+                    <div class="lg:col-span-6 space-y-6">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <span class="care-tag">DROP 01 / FLAGSHIP</span>
+                            <div class="inline-flex items-center gap-2 text-xs font-mono-data">
+                                <span class="w-2 h-2 rounded-full"
+                                      style="background-color: {{ $displayStock > 0 ? 'var(--positive)' : 'var(--negative)' }};"></span>
+                                <span style="color: {{ $displayStock > 0 ? 'var(--positive)' : 'var(--negative)' }};">
+                                    {{ $displayStock > 0 ? 'Ready stock: ' . $displayStock . ' pcs' : 'Habis / Sold out' }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <h3 class="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+                                {{ $displayName }}
+                            </h3>
+                            <p class="font-mono-data text-2xl font-medium text-[var(--accent-ink)]">
+                                Rp {{ number_format($displayPrice, 0, ',', '.') }}
+                            </p>
+                        </div>
+
+                        <!-- Tab Switcher -->
+                        <div class="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-3" role="tablist" aria-label="Informasi produk">
+                            <button type="button"
+                                    role="tab"
+                                    id="tab-specs"
+                                    aria-controls="panel-specs"
+                                    :aria-selected="(activeTab === 'specs').toString()"
+                                    @click="activeTab = 'specs'"
+                                    :class="activeTab === 'specs' ? 'bg-[#C22A72] text-white border-transparent' : 'bg-[var(--bg-raised)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'"
+                                    class="min-h-[44px] px-4 rounded-[10px] border text-sm font-medium transition-colors duration-150">
+                                Spesifikasi
+                            </button>
+                            <button type="button"
+                                    role="tab"
+                                    id="tab-size"
+                                    aria-controls="panel-size"
+                                    :aria-selected="(activeTab === 'size').toString()"
+                                    @click="activeTab = 'size'"
+                                    :class="activeTab === 'size' ? 'bg-[#C22A72] text-white border-transparent' : 'bg-[var(--bg-raised)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'"
+                                    class="min-h-[44px] px-4 rounded-[10px] border text-sm font-medium transition-colors duration-150">
+                                Panduan ukuran
+                            </button>
+                        </div>
+
+                        <!-- Tab 1: Spesifikasi -->
+                        <div id="panel-specs"
+                             role="tabpanel"
+                             aria-labelledby="tab-specs"
+                             x-show="activeTab === 'specs'">
+                            <dl class="divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)] text-sm">
+                                <div class="py-3 grid grid-cols-12 gap-3">
+                                    <dt class="col-span-4 text-[var(--text-muted)]">Material</dt>
+                                    <dd class="col-span-8 text-[var(--text-primary)] font-medium">Heavyweight Cotton Fleece 310 GSM</dd>
+                                </div>
+                                <div class="py-3 grid grid-cols-12 gap-3">
+                                    <dt class="col-span-4 text-[var(--text-muted)]">Kupluk</dt>
+                                    <dd class="col-span-8 text-[var(--text-primary)]">Double-layer hood, tegap berdiri</dd>
+                                </div>
+                                <div class="py-3 grid grid-cols-12 gap-3">
+                                    <dt class="col-span-4 text-[var(--text-muted)]">Sablon</dt>
+                                    <dd class="col-span-8 text-[var(--text-primary)]">High-density screenprinting, tahan retak</dd>
+                                </div>
+                                <div class="py-3 grid grid-cols-12 gap-3">
+                                    <dt class="col-span-4 text-[var(--text-muted)]">Potongan</dt>
+                                    <dd class="col-span-8 text-[var(--text-primary)]">Modern boxy oversized cut</dd>
+                                </div>
+                                <div class="py-3 grid grid-cols-12 gap-3">
+                                    <dt class="col-span-4 text-[var(--text-muted)]">Pengiriman</dt>
+                                    <dd class="col-span-8 text-[var(--text-primary)]">Bekasi, Indonesia</dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        <!-- Tab 2: Panduan Ukuran -->
+                        <div id="panel-size"
+                             role="tabpanel"
+                             aria-labelledby="tab-size"
+                             x-show="activeTab === 'size'"
+                             x-cloak
+                             class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="border-b border-[var(--border-subtle)] text-xs text-[var(--text-muted)]">
+                                        <th class="py-2.5 pr-4 font-medium">Ukuran</th>
+                                        <th class="py-2.5 px-4 font-medium">Lebar dada</th>
+                                        <th class="py-2.5 pl-4 font-medium">Panjang badan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-[var(--border-subtle)] font-mono-data">
+                                    <template x-for="item in sizes" :key="item.code">
+                                        <tr @click="selectedSize = item.code"
+                                            :class="selectedSize === item.code ? 'bg-[var(--accent-soft)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]'"
+                                            class="cursor-pointer transition-colors duration-150">
+                                            <td class="py-3 pr-4 font-medium" x-text="item.code"></td>
+                                            <td class="py-3 px-4" x-text="item.chest"></td>
+                                            <td class="py-3 pl-4" x-text="item.length"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pemilih Ukuran Cepat (Selalu Terlihat) -->
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-[var(--text-secondary)] font-medium">Pilih ukuran</span>
+                                <span class="font-mono-data text-[var(--text-muted)]"
+                                      x-text="sizes.find(s => s.code === selectedSize).chest + ' x ' + sizes.find(s => s.code === selectedSize).length">61 cm x 72 cm</span>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2.5">
+                                <template x-for="item in sizes" :key="item.code">
+                                    <button type="button"
+                                            @click="selectedSize = item.code"
+                                            :aria-pressed="(selectedSize === item.code).toString()"
+                                            :class="selectedSize === item.code ? 'border-[var(--accent-ink)] bg-[var(--accent-soft)] text-[var(--text-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'"
+                                            class="min-h-[44px] rounded-[10px] border font-mono-data text-sm font-medium transition-colors duration-150">
+                                        <span x-text="item.code"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Aksi Utama & Wishlist -->
+                        <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                            @if($displayStock > 0)
+                                <a :href="'{{ url('/contact') }}?size=' + selectedSize + '&product=' + encodeURIComponent(@js($displayName))"
+                                   class="btn-primary flex-1 inline-flex items-center justify-center px-5 text-sm font-medium">
+                                    <span>Pesan ukuran</span>
+                                    <span class="ml-1.5 font-mono-data" x-text="selectedSize">L</span>
+                                </a>
+                            @else
+                                <button type="button"
+                                        disabled
+                                        class="btn-secondary flex-1 inline-flex items-center justify-center px-5 text-sm font-medium opacity-60">
+                                    Stok sementara habis
+                                </button>
+                            @endif
+
+                            <button type="button"
+                                    @click="toggleSaved()"
+                                    :aria-pressed="savedWishlist.toString()"
+                                    :class="savedWishlist ? 'border-[var(--accent-ink)] text-[var(--accent-ink)]' : ''"
+                                    class="btn-secondary inline-flex items-center justify-center gap-2 px-5 text-sm font-medium">
+                                <svg aria-hidden="true"
+                                     class="w-4 h-4 shrink-0"
+                                     viewBox="0 0 24 24"
+                                     :fill="savedWishlist ? 'currentColor' : 'none'"
+                                     stroke="currentColor"
+                                     stroke-width="1.5"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round">
+                                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                                </svg>
+                                <span x-text="savedWishlist ? 'Tersimpan' : 'Simpan ke wishlist'">Simpan ke wishlist</span>
+                            </button>
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
         </div>
     </section>
 
-    <!-- 2. SECTION: PRODUCT KNOWLEDGE & PREVIEW DETAIL PRODUK -->
-    <section class="py-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto border-t transition-colors duration-700" :class="isLightMode ? 'border-gray-200' : 'border-white/10'">
-        <div class="text-center space-y-2 mb-12">
-            <span class="text-[10px] font-black text-pink-500 uppercase tracking-[0.25em]">Product Knowledge & Preview</span>
-            <h2 class="text-2xl sm:text-4xl font-black uppercase tracking-tight" :class="isLightMode ? 'text-gray-900' : 'text-white'">Detail Produk & Spesifikasi</h2>
-            <p class="text-xs" :class="isLightMode ? 'text-gray-600' : 'text-gray-400'">Pilih varian thumbnail produk di bawah untuk melihat detail barang secara mendalam.</p>
-        </div>
-
-        <div class="border rounded-[36px] p-6 sm:p-12 backdrop-blur-2xl shadow-2xl space-y-8 transition-colors duration-700"
-             :class="isLightMode ? 'bg-white border-gray-200 shadow-xl' : 'bg-zinc-950 border-white/15'">
-            
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                
-                <!-- KOLOM KIRI: TAMPILAN FOTO PRODUK -->
-                <div class="lg:col-span-6 space-y-5">
-                    <div class="aspect-square w-full rounded-3xl overflow-hidden border flex items-center justify-center relative transition-colors duration-500"
-                         :class="isLightMode ? 'bg-gray-100 border-gray-200' : 'bg-black border-white/10'">
-                        <img :src="activeProductImage" alt="DEABLA Product Preview" class="h-full w-full object-contain p-6 transition duration-500">
-                        
-                        <!-- Badge Stok Real-Time dari Storage Laravel -->
-                        @php
-                            $displayStock = 25; 
-                            if (\Illuminate\Support\Facades\Storage::exists('admin_stock.json')) {
-                                $stockData = json_decode(\Illuminate\Support\Facades\Storage::get('admin_stock.json'), true);
-                                if (isset($stockData[0]['stock'])) {
-                                    $displayStock = $stockData[0]['stock'];
-                                }
-                            }
-                        @endphp
-                        
-                        <span class="absolute top-4 right-4 px-3.5 py-1.5 rounded-full {{ $displayStock > 0 ? 'bg-pink-600 text-white' : 'bg-red-600 text-white' }} text-[10px] font-black uppercase tracking-wider shadow-lg">
-                            {{ $displayStock > 0 ? 'Ready Stock (' . $displayStock . ' Pcs)' : 'Habis / Sold Out' }}
-                        </span>
-                    </div>
-
-                    <!-- Thumbnail Interaktif -->
-                    <div class="space-y-2">
-                        <span class="text-[10px] font-bold uppercase tracking-wider block" :class="isLightMode ? 'text-gray-500' : 'text-gray-400'">Pilih Sudut Pandang Produk:</span>
-                        <div class="flex items-center gap-3">
-                            <button @click="activeProductImage = '{{ asset('images/Love%20Bombing.png') }}'" 
-                                    :class="activeProductImage === '{{ asset('images/Love%20Bombing.png') }}' ? 'border-pink-500 ring-2 ring-pink-500/40 scale-105' : (isLightMode ? 'border-gray-300 opacity-60 hover:opacity-100 bg-gray-100' : 'border-white/10 opacity-60 hover:opacity-100 bg-black')"
-                                    class="w-16 h-16 rounded-2xl overflow-hidden border transition-all duration-300 flex items-center justify-center">
-                                <img src="{{ asset('images/Love%20Bombing.png') }}" class="w-full h-full object-contain p-1">
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- KOLOM KANAN: SPESIFIKASI & SIZE CHART -->
-                <div class="lg:col-span-6 space-y-6">
-                    <div>
-                        <span class="text-[10px] font-black text-pink-500 uppercase tracking-widest bg-pink-500/10 px-3.5 py-1 rounded-full border border-pink-500/20">Drop 01 Flagship</span>
-                        <h3 class="text-2xl sm:text-3xl font-black uppercase tracking-tight mt-3" :class="isLightMode ? 'text-gray-900' : 'text-white'">DEABLA Zip Hoodie - Love Bombing</h3>
-                        <p class="text-2xl font-black text-pink-500 font-mono mt-1">Rp 350.000</p>
-                    </div>
-
-                    <!-- Tab Switcher -->
-                    <div class="flex items-center gap-2 border-b pb-3 transition-colors duration-500" :class="isLightMode ? 'border-gray-200' : 'border-white/10'">
-                        <button @click="activeTab = 'specs'" 
-                                :class="activeTab === 'specs' ? 'bg-pink-600 text-white shadow-lg shadow-pink-600/30' : (isLightMode ? 'bg-gray-200 text-gray-700 hover:bg-gray-300' : 'bg-white/5 text-gray-400 hover:text-white')"
-                                class="px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition">
-                            Spesifikasi
-                        </button>
-                        <button @click="activeTab = 'size'" 
-                                :class="activeTab === 'size' ? 'bg-pink-600 text-white shadow-lg shadow-pink-600/30' : (isLightMode ? 'bg-gray-200 text-gray-700 hover:bg-gray-300' : 'bg-white/5 text-gray-400 hover:text-white')"
-                                class="px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition">
-                            Size Chart
-                        </button>
-                    </div>
-
-                    <!-- Konten Spesifikasi -->
-                    <div x-show="activeTab === 'specs'" class="space-y-3">
-                        <ul class="space-y-3 text-xs" :class="isLightMode ? 'text-gray-700' : 'text-gray-300'">
-                            <li class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-pink-500"></span> <strong :class="isLightMode ? 'text-gray-900' : 'text-white'">Material:</strong> Heavyweight Cotton Fleece 310 GSM</li>
-                            <li class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-pink-500"></span> <strong :class="isLightMode ? 'text-gray-900' : 'text-white'">Hood:</strong> Double-layer hood (Tegap berdiri)</li>
-                            <li class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-pink-500"></span> <strong :class="isLightMode ? 'text-gray-900' : 'text-white'">Sablon:</strong> High-Density Screenprinting (Awet & anti retak)</li>
-                            <li class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-pink-500"></span> <strong :class="isLightMode ? 'text-gray-900' : 'text-white'">Fit:</strong> Modern Boxy Oversized Cut</li>
-                        </ul>
-                    </div>
-
-                    <!-- Konten Size Chart -->
-                    <div x-show="activeTab === 'size'" class="space-y-4" x-cloak>
-                        <div class="grid grid-cols-4 gap-2">
-                            <button @click="selectedSize = 'M'" :class="selectedSize === 'M' ? 'border-pink-500 bg-pink-500/10 text-pink-600 font-bold' : (isLightMode ? 'border-gray-300 bg-gray-100 text-gray-700' : 'border-white/10 bg-black/40 text-gray-400')" class="p-3 rounded-xl border text-center transition">
-                                <span class="block text-sm font-black">M</span>
-                            </button>
-                            <button @click="selectedSize = 'L'" :class="selectedSize === 'L' ? 'border-pink-500 bg-pink-500/10 text-pink-600 font-bold' : (isLightMode ? 'border-gray-300 bg-gray-100 text-gray-700' : 'border-white/10 bg-black/40 text-gray-400')" class="p-3 rounded-xl border text-center transition">
-                                <span class="block text-sm font-black">L</span>
-                            </button>
-                            <button @click="selectedSize = 'XL'" :class="selectedSize === 'XL' ? 'border-pink-500 bg-pink-500/10 text-pink-600 font-bold' : (isLightMode ? 'border-gray-300 bg-gray-100 text-gray-700' : 'border-white/10 bg-black/40 text-gray-400')" class="p-3 rounded-xl border text-center transition">
-                                <span class="block text-sm font-black">XL</span>
-                            </button>
-                            <button @click="selectedSize = 'XXL'" :class="selectedSize === 'XXL' ? 'border-pink-500 bg-pink-500/10 text-pink-600 font-bold' : (isLightMode ? 'border-gray-300 bg-gray-100 text-gray-700' : 'border-white/10 bg-black/40 text-gray-400')" class="p-3 rounded-xl border text-center transition">
-                                <span class="block text-sm font-black">XXL</span>
-                            </button>
-                        </div>
-                        <div class="border rounded-2xl p-4 text-xs transition-colors duration-500" :class="isLightMode ? 'bg-gray-100 border-gray-200' : 'bg-black border-white/10'">
-                            <span class="text-pink-500 font-bold uppercase">Size <span x-text="selectedSize"></span>:</span>
-                            <p class="mt-1" :class="isLightMode ? 'text-gray-700' : 'text-gray-300'" x-text="
-                                selectedSize === 'M' ? 'Lebar Dada: 58 cm | Panjang Badan: 70 cm' :
-                                (selectedSize === 'L' ? 'Lebar Dada: 61 cm | Panjang Badan: 72 cm' :
-                                (selectedSize === 'XL' ? 'Lebar Dada: 64 cm | Panjang Badan: 75 cm' : 
-                                'Lebar Dada: 67 cm | Panjang Badan: 78 cm'))
-                            "></p>
-                        </div>
-                    </div>
-
-                    <a href="{{ url('/contact') }}" class="block w-full text-center py-4 rounded-2xl bg-gradient-to-r from-pink-600 to-pink-500 hover:from-pink-500 hover:to-pink-400 text-white font-black text-xs uppercase tracking-widest transition shadow-xl shadow-pink-600/30">
-                        Pesan Varian Ini &rarr;
-                    </a>
-                </div>
-
+    @if($products->count() > 1)
+    <!-- 2B. KATALOG PRODUK TAMBAHAN -->
+    <section class="py-16 sm:py-20 border-t border-[var(--border-subtle)]" aria-label="Koleksi lainnya">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div class="space-y-2">
+                <span class="care-tag">KOLEKSI LAINNYA</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+                    Artikel aktif di toko
+                </h2>
             </div>
 
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                @foreach($products->slice(1) as $item)
+                    <article class="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between gap-5">
+                        <div class="space-y-4">
+                            <div class="aspect-[4/5] w-full rounded-[12px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-raised)] flex items-center justify-center p-4">
+                                <img src="{{ asset('images/' . rawurlencode($item->image)) }}"
+                                     alt="{{ $item->name }}"
+                                     width="703"
+                                     height="1247"
+                                     loading="lazy"
+                                     class="w-full h-full object-contain">
+                            </div>
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-mono-data text-xs text-[var(--text-muted)]">{{ $item->category }}</span>
+                                    <span class="font-mono-data text-xs"
+                                          style="color: {{ $item->stock > 0 ? 'var(--positive)' : 'var(--negative)' }};">
+                                        {{ $item->stock > 0 ? 'Stok ' . $item->stock . ' pcs' : 'Habis' }}
+                                    </span>
+                                </div>
+                                <h3 class="font-display text-lg font-medium text-[var(--text-primary)]">{{ $item->name }}</h3>
+                                <p class="font-mono-data text-base font-medium text-[var(--accent-ink)]">
+                                    Rp {{ number_format($item->price, 0, ',', '.') }}
+                                </p>
+                            </div>
+                        </div>
+
+                        @if($item->stock > 0)
+                            <a href="{{ url('/contact?product=' . urlencode($item->name)) }}"
+                               class="btn-primary w-full inline-flex items-center justify-center px-4 text-sm font-medium">
+                                Pesan artikel ini
+                            </a>
+                        @else
+                            <button type="button" disabled class="btn-secondary w-full inline-flex items-center justify-center px-4 text-sm font-medium opacity-60">
+                                Stok habis
+                            </button>
+                        @endif
+                    </article>
+                @endforeach
+            </div>
         </div>
     </section>
+    @endif
 
-    <!-- KEUNGGULAN BRAND -->
-    <section class="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t mt-12 transition-colors duration-700" :class="isLightMode ? 'border-gray-200' : 'border-white/10'">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="flex items-start gap-4 p-8 rounded-[28px] border backdrop-blur-sm transition-colors duration-500"
-                 :class="isLightMode ? 'bg-white border-gray-200 shadow-sm' : 'bg-zinc-900/60 border-white/10'">
-                <div class="p-3.5 rounded-2xl bg-pink-500/10 text-pink-500 border border-pink-500/20 shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+    <!-- 3. STANDAR PRODUKSI (EDITORIAL LEDGER) -->
+    <section class="py-16 sm:py-24 border-t border-[var(--border-subtle)]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+
+            <div class="lg:col-span-4 space-y-3">
+                <span class="care-tag">STANDAR PRODUKSI</span>
+                <h2 class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--text-primary)]">
+                    Dibuat untuk dipakai lama
+                </h2>
+                <p class="text-sm leading-6 text-[var(--text-secondary)]">
+                    Tiga komitmen dasar di balik setiap potong zip hoodie yang keluar dari gudang kami di Bekasi.
+                </p>
+            </div>
+
+            <div class="lg:col-span-8 divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+                <div class="py-6 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6 items-baseline">
+                    <span class="sm:col-span-2 font-mono-data text-sm text-[var(--accent-ink)]">01</span>
+                    <h3 class="sm:col-span-4 font-display text-base font-medium text-[var(--text-primary)]">
+                        Kain 310 GSM terstruktur
+                    </h3>
+                    <p class="sm:col-span-6 text-sm leading-6 text-[var(--text-secondary)]">
+                        Ketebalan optimal, rajutan rapat, dan menjaga siluet boxy tidak gampang melar meski dicuci rutin.
+                    </p>
                 </div>
-                <div>
-                    <h3 class="text-base font-extrabold" :class="isLightMode ? 'text-gray-900' : 'text-white'">Bahan Premium 310 GSM</h3>
-                    <p class="text-xs mt-1.5 leading-relaxed" :class="isLightMode ? 'text-gray-600' : 'text-gray-400'">Ketebalan optimal, terstruktur rapat, dan tidak gampang melar walau sering dicuci.</p>
+
+                <div class="py-6 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6 items-baseline">
+                    <span class="sm:col-span-2 font-mono-data text-sm text-[var(--accent-ink)]">02</span>
+                    <h3 class="sm:col-span-4 font-display text-base font-medium text-[var(--text-primary)]">
+                        Garansi tukar ukuran 3 hari
+                    </h3>
+                    <p class="sm:col-span-6 text-sm leading-6 text-[var(--text-secondary)]">
+                        Ukuran belum pas saat dicoba? Penukaran ukuran gratis tersedia dalam 3 hari setelah barang diterima.
+                    </p>
+                </div>
+
+                <div class="py-6 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6 items-baseline">
+                    <span class="sm:col-span-2 font-mono-data text-sm text-[var(--accent-ink)]">03</span>
+                    <h3 class="sm:col-span-4 font-display text-base font-medium text-[var(--text-primary)]">
+                        Kemasan berlapis
+                    </h3>
+                    <p class="sm:col-span-6 text-sm leading-6 text-[var(--text-secondary)]">
+                        Setiap pesanan dikemas rapi dari Bekasi dengan kemasan DEABLA dan pelindung ganda selama pengiriman.
+                    </p>
                 </div>
             </div>
 
-            <div class="flex items-start gap-4 p-8 rounded-[28px] border backdrop-blur-sm transition-colors duration-500"
-                 :class="isLightMode ? 'bg-white border-gray-200 shadow-sm' : 'bg-zinc-900/60 border-white/10'">
-                <div class="p-3.5 rounded-2xl bg-pink-500/10 text-pink-500 border border-pink-500/20 shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                </div>
-                <div>
-                    <h3 class="text-base font-extrabold" :class="isLightMode ? 'text-gray-900' : 'text-white'">Garansi Tukar Ukuran</h3>
-                    <p class="text-xs mt-1.5 leading-relaxed" :class="isLightMode ? 'text-gray-600' : 'text-gray-400'">Ukuran tidak pas? Kami berikan jaminan tukar size gratis dalam 3 hari.</p>
-                </div>
-            </div>
-
-            <div class="flex items-start gap-4 p-8 rounded-[28px] border backdrop-blur-sm transition-colors duration-500"
-                 :class="isLightMode ? 'bg-white border-gray-200 shadow-sm' : 'bg-zinc-900/60 border-white/10'">
-                <div class="p-3.5 rounded-2xl bg-pink-500/10 text-pink-500 border border-pink-500/20 shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
-                </div>
-                <div>
-                    <h3 class="text-base font-extrabold" :class="isLightMode ? 'text-gray-900' : 'text-white'">Pengiriman Cepat & Aman</h3>
-                    <p class="text-xs mt-1.5 leading-relaxed" :class="isLightMode ? 'text-gray-600' : 'text-gray-400'">Dikemas rapi dengan packaging eksklusif DEABLA dan perlindungan ganda.</p>
-                </div>
-            </div>
         </div>
     </section>
 

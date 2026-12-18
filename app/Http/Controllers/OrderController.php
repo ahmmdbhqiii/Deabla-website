@@ -2,86 +2,79 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
+use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
-    private function getOrderStoragePath() {
-        return 'admin_orders.json';
-    }
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'regex:/^08[0-9]{8,12}$/'],
+            'product' => ['required', 'string', 'exists:products,name'],
+            'size' => ['required', 'in:M,L,XL,XXL'],
+            'address' => ['required', 'string', 'max:500'],
+            'payment_method' => ['required', 'in:qris,bca'],
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'phone.required' => 'Nomor WhatsApp wajib diisi.',
+            'phone.regex' => 'Nomor WhatsApp harus berupa angka, berawalan 08, dan 10 hingga 14 digit.',
+            'product.required' => 'Silakan pilih produk terlebih dahulu.',
+            'product.exists' => 'Produk yang dipilih tidak tersedia.',
+            'size.in' => 'Ukuran harus M, L, XL, atau XXL.',
+            'address.required' => 'Alamat pengiriman lengkap wajib diisi.',
+            'payment_method.in' => 'Metode pembayaran tidak valid.',
+        ]);
 
-    // Simpan order baru dengan ID yang dijamin unik (mencegah duplikasi nota)
-    public function store(Request $request) {
-        $path = $this->getOrderStoragePath();
-        $orders = [];
+        $result = DB::transaction(function () use ($validated) {
+            $product = Product::where('name', $validated['product'])
+                ->lockForUpdate()
+                ->first();
 
-        if (Storage::exists($path)) {
-            $orders = json_decode(Storage::get($path), true) ?? [];
-        }
-
-        // Buat ID unik berbasis timestamp + angka acak agar tidak pernah kembar
-        $uniqueOrderId = 'DBL-' . date('ymd') . '-' . strtoupper(substr(uniqid(), -5));
-
-        $newOrder = [
-            'order_id' => $uniqueOrderId,
-            'date' => now()->format('d M Y | H:i'),
-            'name' => $request->input('name'),
-            'phone' => $request->input('phone'),
-            'product' => $request->input('product'),
-            'size' => $request->input('size'),
-            'address' => $request->input('address'),
-            'payment_method' => $request->input('payment_method'),
-            'status' => 'Pending'
-        ];
-
-        array_unshift($orders, $newOrder); // Masukkan ke urutan paling atas
-        Storage::put($path, json_encode($orders, JSON_PRETTY_PRINT));
-
-        return response()->json(['success' => true, 'order_id' => $uniqueOrderId, 'message' => 'Order berhasil disimpan!']);
-    }
-
-    // Update status pesanan di Admin Dashboard berdasarkan order_id yang spesifik
-    public function updateStatus(Request $request, $orderId) {
-        if (!session('admin_logged_in')) {
-            return redirect()->route('admin.login');
-        }
-
-        $path = $this->getOrderStoragePath();
-        if (Storage::exists($path)) {
-            $orders = json_decode(Storage::get($path), true) ?? [];
-
-            foreach ($orders as &$order) {
-                if (trim($order['order_id']) === trim($orderId)) {
-                    $order['status'] = $request->input('status');
-                    break;
-                }
+            if (! $product || $product->stock <= 0) {
+                return null;
             }
 
-            Storage::put($path, json_encode($orders, JSON_PRETTY_PRINT));
+            $product->decrement('stock');
+            $remainingStock = $product->stock;
+
+            $orderId = 'DBL-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+
+            $order = Order::create([
+                'order_id' => $orderId,
+                'name' => trim($validated['name']),
+                'phone' => trim($validated['phone']),
+                'product' => $product->name,
+                'price' => $product->price,
+                'size' => $validated['size'],
+                'address' => trim($validated['address']),
+                'payment_method' => $validated['payment_method'],
+                'status' => 'Pending',
+            ]);
+
+            return [
+                'order' => $order,
+                'remaining_stock' => $remainingStock,
+            ];
+        });
+
+        if ($result === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Stok produk sedang habis.',
+            ], 422);
         }
 
-        return back()->with('success', 'Status pesanan ' . $orderId . ' berhasil diperbarui!');
-    }
-
-    // Hapus data pesanan SECARA PRESISI (Hanya 1 baris yang dipilih yang terhapus)
-    public function destroy($orderId) {
-        if (!session('admin_logged_in')) {
-            return redirect()->route('admin.login');
-        }
-
-        $path = $this->getOrderStoragePath();
-        if (Storage::exists($path)) {
-            $orders = json_decode(Storage::get($path), true) ?? [];
-
-            // Filter ketat: Hanya buang data yang order_id-nya benar-benar persis sama
-            $filteredOrders = array_values(array_filter($orders, function($order) use ($orderId) {
-                return trim($order['order_id'] ?? '') !== trim($orderId);
-            }));
-
-            Storage::put($path, json_encode($filteredOrders, JSON_PRETTY_PRINT));
-        }
-
-        return back()->with('success', 'Riwayat pesanan ' . $orderId . ' berhasil dihapus.');
+        return response()->json([
+            'success' => true,
+            'order_id' => $result['order']->order_id,
+            'price' => $result['order']->price,
+            'remaining_stock' => $result['remaining_stock'],
+            'message' => 'Order berhasil disimpan.',
+        ], 201);
     }
 }

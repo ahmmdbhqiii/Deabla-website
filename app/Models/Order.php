@@ -6,6 +6,19 @@ use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
-    // Mengizinkan semua kolom untuk diisi data
-    protected $guarded = [];
+    protected $fillable = [
+        'order_id',
+        'name',
+        'phone',
+        'product',
+        'price',
+        'size',
+        'address',
+        'payment_method',
+        'status',
+    ];
+
+    protected $casts = [
+        'price' => 'integer',
+    ];
 }

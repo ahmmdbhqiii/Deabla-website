@@ -2,18 +2,20 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use Database\Seeders\LegacyJsonImportSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
-    {
-        $response = $this->get('/');
+    use RefreshDatabase;
 
-        $response->assertStatus(200);
+    public function test_public_store_routes_return_successful_responses(): void
+    {
+        $this->seed(LegacyJsonImportSeeder::class);
+
+        $this->get('/')->assertStatus(200)->assertSee('DEABLA Zip Hoodie - Love Bombing');
+        $this->get('/blog')->assertStatus(200)->assertSee('Cotton Fleece 310 GSM');
+        $this->get('/contact?size=XL')->assertStatus(200)->assertSee('Formulir pesanan');
     }
 }

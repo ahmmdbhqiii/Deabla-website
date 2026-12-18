@@ -2,244 +2,165 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
+use App\Models\Product;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class AdminController extends Controller
 {
-    private function getStoragePath() {
-        return 'admin_stock.json';
-    }
-
-    private function getOrderStoragePath() {
-        return 'admin_orders.json';
-    }
-
-    private function getDefaultProducts() {
-        return [
-            [
-                'id' => 1,
-                'name' => 'DEABLA Zip Hoodie - Love Bombing',
-                'price' => 350000,
-                'stock' => 12,
-                'category' => 'Heavyweight Hoodie',
-                'image' => 'Love Bombing.png'
-            ]
-        ];
-    }
-
-    public function showLogin() {
-        if (session('admin_logged_in')) {
+    public function showLogin(Request $request): View|RedirectResponse
+    {
+        if ($request->session()->get('admin_logged_in')) {
             return redirect()->route('admin.dashboard');
         }
+
         return view('admin.login');
     }
 
-    public function login(Request $request) {
-        $username = $request->input('username');
-        $password = $request->input('password');
+    public function login(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'username' => ['required', 'string'],
+            'password' => ['required', 'string'],
+        ]);
 
-        if ($username === 'jekih' && $password === 'deabla') {
-            session(['admin_logged_in' => true]);
+        $expectedUser = (string) config('app.admin_username');
+        $expectedHash = (string) config('app.admin_password_hash');
+
+        if (
+            $expectedHash !== ''
+            && hash_equals($expectedUser, $validated['username'])
+            && Hash::check($validated['password'], $expectedHash)
+        ) {
+            $request->session()->regenerate();
+            $request->session()->put('admin_logged_in', true);
+
             return redirect()->route('admin.dashboard');
         }
 
-        return back()->with('error', 'Username atau Password salah!');
+        return back()
+            ->withInput($request->only('username'))
+            ->with('error', 'Username atau password tidak sesuai.');
     }
 
-    public function logout() {
-        session()->forget('admin_logged_in');
-        return redirect()->route('admin.login')->with('success', 'Berhasil logout.');
+    public function logout(Request $request): RedirectResponse
+    {
+        $request->session()->forget('admin_logged_in');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('admin.login')->with('success', 'Berhasil keluar dari panel admin.');
     }
 
-    public function index() {
-        if (!session('admin_logged_in')) {
-            return redirect()->route('admin.login');
-        }
+    public function index(): View
+    {
+        $products = Product::orderBy('id')->get();
+        $orders = Order::latest('id')->get();
 
-        $productPath = $this->getStoragePath();
-        if (!Storage::exists($productPath)) {
-            Storage::put($productPath, json_encode($this->getDefaultProducts(), JSON_PRETTY_PRINT));
-        }
-        $products = json_decode(Storage::get($productPath), true);
-
-        $orderPath = $this->getOrderStoragePath();
-        $orders = [];
-        if (Storage::exists($orderPath)) {
-            $orders = json_decode(Storage::get($orderPath), true) ?? [];
-        }
-
-        // --- HITUNG CASH FLOW OTOMATIS DARI JSON ORDER ---
         $totalPemasukan = 0;
         $totalPending = 0;
-        
-        foreach ($orders as $order) {
-            $status = strtolower($order['status'] ?? '');
-            $price = isset($order['price']) ? (int)$order['price'] : 350000;
+        $paidStatuses = ['diproses', 'dikirim', 'selesai', 'success', 'completed', 'kirim'];
 
-            if ($status === 'success' || $status === 'completed' || $status === 'selesai' || $status === 'kirim') {
+        foreach ($orders as $order) {
+            $status = strtolower((string) $order->status);
+            $price = (int) $order->price;
+
+            if (in_array($status, $paidStatuses, true)) {
                 $totalPemasukan += $price;
             } elseif ($status === 'pending') {
                 $totalPending += $price;
             }
         }
 
-        // Data siap lempar ke Chart Bulat Dashboard Admin
         $chartData = [
-            'labels' => ['Pemasukan (Sukses)', 'Pending / Belum Lunas'],
-            'data' => [$totalPemasukan, $totalPending]
+            'labels' => ['Pemasukan', 'Pending'],
+            'data' => [$totalPemasukan, $totalPending],
         ];
 
         return view('admin.index', compact('products', 'orders', 'totalPemasukan', 'totalPending', 'chartData'));
     }
 
-    public function storeOrder(Request $request) {
-        $orderPath = $this->getOrderStoragePath();
-        $orders = [];
-
-        if (Storage::exists($orderPath)) {
-            $orders = json_decode(Storage::get($orderPath), true) ?? [];
-        }
-
-        $newOrder = [
-            'order_id' => $request->input('order_id'),
-            'date' => now()->format('d M Y | H:i'),
-            'name' => $request->input('name'),
-            'phone' => $request->input('phone'),
-            'product' => $request->input('product'),
-            'price' => (int) $request->input('price', 350000),
-            'size' => $request->input('size'),
-            'address' => $request->input('address'),
-            'payment_method' => $request->input('payment_method'),
-            'status' => 'Pending'
-        ];
-
-        array_unshift($orders, $newOrder);
-        Storage::put($orderPath, json_encode($orders, JSON_PRETTY_PRINT));
-
-        return response()->json(['success' => true, 'message' => 'Order berhasil disimpan!']);
-    }
-
-    public function storeProduct(Request $request) {
-        if (!session('admin_logged_in')) {
-            return redirect()->route('admin.login');
-        }
-
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'price' => 'required|numeric',
-            'stock' => 'required|integer',
-            'category' => 'required|string',
-            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048'
+    public function storeProduct(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255', 'unique:products,name'],
+            'price' => ['required', 'integer', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'category' => ['required', 'string', 'max:120'],
+            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
-        $path = $this->getStoragePath();
-        $products = json_decode(Storage::get($path), true) ?? [];
-
-        $imageName = time() . '_' . $request->file('image')->getClientOriginalName();
+        $extension = $request->file('image')->extension() ?: 'png';
+        $imageName = Str::uuid().'.'.$extension;
         $request->file('image')->move(public_path('images'), $imageName);
 
-        $newId = count($products) > 0 ? max(array_column($products, 'id')) + 1 : 1;
+        Product::create([
+            'name' => trim($validated['name']),
+            'price' => (int) $validated['price'],
+            'stock' => (int) $validated['stock'],
+            'category' => trim($validated['category']),
+            'image' => $imageName,
+        ]);
 
-        $newProduct = [
-            'id' => $newId,
-            'name' => $request->input('name'),
-            'price' => (int) $request->input('price'),
-            'stock' => (int) $request->input('stock'),
-            'category' => $request->input('category'),
-            'image' => $imageName
-        ];
-
-        $products[] = $newProduct;
-        Storage::put($path, json_encode($products, JSON_PRETTY_PRINT));
-
-        return redirect()->route('admin.dashboard')->with('success', 'Produk baru berhasil ditambahkan!');
+        return redirect()->route('admin.dashboard')->with('success', 'Produk baru berhasil ditambahkan.');
     }
 
-    public function deleteProduct($id) {
-        if (!session('admin_logged_in')) {
-            return redirect()->route('admin.login');
-        }
+    public function deleteProduct(int $id): RedirectResponse
+    {
+        Product::whereKey($id)->delete();
 
-        $path = $this->getStoragePath();
-        $products = json_decode(Storage::get($path), true) ?? [];
+        return redirect()->route('admin.dashboard')->with('success', 'Produk berhasil dihapus.');
+    }
 
-        $products = array_filter($products, function($product) use ($id) {
-            return $product['id'] != $id;
+    public function updateStock(Request $request, int $id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'in:add,reduce'],
+            'amount' => ['nullable', 'integer', 'min:1', 'max:1000'],
+        ]);
+
+        $amount = (int) ($validated['amount'] ?? 1);
+
+        DB::transaction(function () use ($id, $validated, $amount): void {
+            $product = Product::whereKey($id)->lockForUpdate()->first();
+            if (! $product) {
+                return;
+            }
+
+            if ($validated['action'] === 'add') {
+                $product->stock += $amount;
+            } else {
+                $product->stock = max(0, $product->stock - $amount);
+            }
+
+            $product->save();
         });
 
-        Storage::put($path, json_encode(array_values($products), JSON_PRETTY_PRINT));
-
-        return redirect()->route('admin.dashboard')->with('success', 'Produk berhasil dihapus!');
+        return redirect()->route('admin.dashboard')->with('success', 'Stok produk berhasil diperbarui.');
     }
 
-    public function updateStock(Request $request, $id) {
-        if (!session('admin_logged_in')) {
-            return redirect()->route('admin.login');
-        }
+    public function updateOrderStatus(Request $request, string $orderId): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:Pending,Diproses,Dikirim,Selesai'],
+        ]);
 
-        $path = $this->getStoragePath();
-        $products = json_decode(Storage::get($path), true);
+        Order::where('order_id', trim($orderId))->update([
+            'status' => $validated['status'],
+        ]);
 
-        foreach ($products as &$product) {
-            if ($product['id'] == $id) {
-                $action = $request->input('action'); 
-                $amount = (int) $request->input('amount', 1);
-
-                if ($action === 'add') {
-                    $product['stock'] += $amount;
-                } elseif ($action === 'reduce') {
-                    $product['stock'] = max(0, $product['stock'] - $amount);
-                }
-                break;
-            }
-        }
-
-        Storage::put($path, json_encode($products, JSON_PRETTY_PRINT));
-
-        return redirect()->route('admin.dashboard')->with('success', 'Stok produk berhasil diperbarui!');
+        return back()->with('success', 'Status pesanan '.trim($orderId).' berhasil diperbarui.');
     }
 
-    public function updateOrderStatus(Request $request, $orderId) {
-        if (!session('admin_logged_in')) {
-            return redirect()->route('admin.login');
-        }
+    public function deleteOrder(string $orderId): RedirectResponse
+    {
+        Order::where('order_id', trim($orderId))->delete();
 
-        $orderPath = $this->getOrderStoragePath();
-
-        if (Storage::exists($orderPath)) {
-            $orders = json_decode(Storage::get($orderPath), true) ?? [];
-
-            foreach ($orders as &$order) {
-                if (trim($order['order_id'] ?? '') === trim($orderId)) {
-                    $order['status'] = $request->input('status');
-                    break;
-                }
-            }
-
-            Storage::put($orderPath, json_encode($orders, JSON_PRETTY_PRINT));
-        }
-
-        return back()->with('success', 'Status pesanan ' . $orderId . ' berhasil diperbarui.');
-    }
-
-    public function deleteOrder($orderId) {
-        if (!session('admin_logged_in')) {
-            return redirect()->route('admin.login');
-        }
-
-        $orderPath = $this->getOrderStoragePath();
-        
-        if (Storage::exists($orderPath)) {
-            $orders = json_decode(Storage::get($orderPath), true) ?? [];
-
-            $filteredOrders = array_values(array_filter($orders, function($order) use ($orderId) {
-                return trim($order['order_id'] ?? '') !== trim($orderId);
-            }));
-
-            Storage::put($orderPath, json_encode($filteredOrders, JSON_PRETTY_PRINT));
-        }
-
-        return back()->with('success', 'Riwayat pesanan ' . $orderId . ' berhasil dihapus.');
+        return back()->with('success', 'Riwayat pesanan '.trim($orderId).' berhasil dihapus.');
     }
 }

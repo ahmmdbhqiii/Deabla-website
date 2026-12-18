@@ -1,513 +1,641 @@
 @extends('layouts.app')
 
+@section('title', 'Formulir Pesanan | DEABLA')
+
+@php
+    $productsData = $products->map(fn ($item) => [
+        'id' => $item->id,
+        'name' => $item->name,
+        'price' => (int) $item->price,
+        'stock' => (int) $item->stock,
+    ])->values()->all();
+@endphp
+
 @section('content')
-<div class="min-h-screen py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden selection:bg-pink-500 selection:text-white transition-colors duration-700" 
-     x-data="{ 
-        openModal: false, 
+<div class="py-10 sm:py-16"
+     x-data="{
+        openModal: false,
         paymentMethod: 'qris',
         isSubmitting: false,
-        copied: false,
+        orderSaved: false,
+        submitError: '',
         orderId: '',
         orderDate: '',
-        name: '', 
-        phone: '', 
-        product: '', 
-        size: 'L', 
+        name: '',
+        phone: '',
+        product: @js($defaultProduct),
+        products: @js($productsData),
+        size: @js($initialSize),
+        sizes: ['M', 'L', 'XL', 'XXL'],
         address: '',
         errors: {},
-        validateAndSubmit() {
-            this.errors = {};
-            if (!this.name.trim()) this.errors.name = 'Nama lengkap wajib diisi';
-            
-            // Validasi Nomor WhatsApp: Wajib angka dan harus berawalan '08'
-            if (!this.phone.trim()) {
-                this.errors.phone = 'Nomor WhatsApp wajib diisi';
-            } else if (!/^08\d*$/.test(this.phone)) {
-                this.errors.phone = 'Nomor WhatsApp harus berupa angka dan wajib berawalan 08';
-            } else if (this.phone.length < 10) {
-                this.errors.phone = 'Nomor WhatsApp terlalu pendek (minimal 10 digit)';
-            }
-
-            if (!this.product) this.errors.product = 'Silakan pilih produk terlebih dahulu';
-            if (!this.address.trim()) this.errors.address = 'Alamat pengiriman wajib diisi';
-
-            if (Object.keys(this.errors).length === 0) {
-                this.orderId = 'DBL-' + Math.floor(100000 + Math.random() * 900000);
-                let now = new Date();
-                this.orderDate = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' | ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-                this.openModal = true;
-                this.saveOrderToSheet();
-            }
+        get selectedProductObj() {
+            return this.products.find(item => item.name === this.product) || this.products[0] || { name: this.product, price: 350000, stock: 0 };
         },
-        copyRekening() {
-            navigator.clipboard.writeText('1234567890');
-            this.copied = true;
-            setTimeout(() => { this.copied = false; }, 2000);
+        get selectedPrice() {
+            return Number(this.selectedProductObj?.price || 350000);
+        },
+        formatRupiah(amount) {
+            return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+        },
+        async validateAndSubmit() {
+            this.errors = {};
+            this.submitError = '';
+
+            if (!this.name.trim()) {
+                this.errors.name = 'Nama lengkap wajib diisi.';
+            }
+
+            if (!this.phone.trim()) {
+                this.errors.phone = 'Nomor WhatsApp wajib diisi.';
+            } else if (!/^08\d*$/.test(this.phone)) {
+                this.errors.phone = 'Nomor WhatsApp harus berupa angka dan wajib berawalan 08.';
+            } else if (this.phone.length < 10) {
+                this.errors.phone = 'Nomor WhatsApp minimal 10 digit.';
+            }
+
+            if (!this.product) {
+                this.errors.product = 'Silakan pilih produk terlebih dahulu.';
+            }
+
+            if (!this.sizes.includes(this.size)) {
+                this.errors.size = 'Pilih salah satu ukuran yang tersedia.';
+            }
+
+            if (!this.address.trim()) {
+                this.errors.address = 'Alamat pengiriman lengkap wajib diisi.';
+            }
+
+            if (Object.keys(this.errors).length > 0 || this.isSubmitting) {
+                return;
+            }
+
+            this.isSubmitting = true;
+
+            try {
+                const response = await fetch('/simpan-order', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        name: this.name.trim(),
+                        phone: this.phone.trim(),
+                        product: this.product,
+                        price: this.selectedPrice,
+                        size: this.size,
+                        address: this.address.trim(),
+                        payment_method: this.paymentMethod
+                    })
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok || !data.success || !data.order_id) {
+                    const firstValidationMsg = data.errors ? Object.values(data.errors).flat()[0] : null;
+                    throw new Error(firstValidationMsg || data.message || 'Gagal menyimpan pesanan');
+                }
+
+                this.orderId = data.order_id;
+                const now = new Date();
+                this.orderDate = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' | ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                this.orderSaved = true;
+                this.openModal = true;
+            } catch (err) {
+                this.submitError = err?.message || 'Gagal menyimpan pesanan ke server. Periksa koneksi Anda lalu coba lagi.';
+            } finally {
+                this.isSubmitting = false;
+            }
         },
         downloadNotaOnly() {
-            let canvas = document.createElement('canvas');
+            const canvas = document.createElement('canvas');
             canvas.width = 800;
-            canvas.height = 1100;
-            let ctx = canvas.getContext('2d');
+            canvas.height = 1040;
+            const ctx = canvas.getContext('2d');
+            const totalFormatted = this.formatRupiah(this.selectedPrice);
 
-            // Background Putih Bersih
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = '#FAF9F6';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Header Toko
-            ctx.fillStyle = '#000000';
-            ctx.font = 'bold 36px monospace';
+            ctx.fillStyle = '#18181B';
+            ctx.font = 'bold 34px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('DEABLACENTERR.ID', canvas.width / 2, 70);
+            ctx.fillText('DEABLACENTERR.ID', canvas.width / 2, 74);
 
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillStyle = '#555555';
-            ctx.fillText('OFFICIAL STREETWEAR & APPAREL', canvas.width / 2, 105);
+            ctx.font = 'bold 15px sans-serif';
+            ctx.fillStyle = '#52525B';
+            ctx.fillText('OFFICIAL STREETWEAR & APPAREL', canvas.width / 2, 108);
             ctx.font = '14px sans-serif';
-            ctx.fillText('Bekasi, Indonesia', canvas.width / 2, 130);
+            ctx.fillText('Bekasi, Indonesia', canvas.width / 2, 134);
 
-            // Garis Putus-putus Header
-            ctx.strokeStyle = '#cccccc';
+            ctx.strokeStyle = '#D4D4D8';
             ctx.lineWidth = 2;
             ctx.setLineDash([6, 6]);
             ctx.beginPath();
-            ctx.moveTo(60, 160);
-            ctx.lineTo(740, 160);
+            ctx.moveTo(60, 165);
+            ctx.lineTo(740, 165);
             ctx.stroke();
 
-            // Info Transaksi & Pelanggan
             ctx.setLineDash([]);
             ctx.font = 'bold 16px monospace';
-            ctx.fillStyle = '#333333';
+            ctx.fillStyle = '#18181B';
             ctx.textAlign = 'left';
-            ctx.fillText('No. Invoice : ' + this.orderId, 60, 205);
+            ctx.fillText('No. Invoice : ' + this.orderId, 60, 210);
             ctx.textAlign = 'right';
-            ctx.fillText(this.orderDate, 740, 205);
+            ctx.fillText(this.orderDate, 740, 210);
 
             ctx.font = 'bold 15px sans-serif';
-            ctx.fillText('PEMESAN  :', 60, 250);
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillStyle = '#000000';
-            ctx.fillText(this.name.toUpperCase(), 170, 250);
+            ctx.fillStyle = '#52525B';
+            ctx.textAlign = 'left';
+            ctx.fillText('PEMESAN  :', 60, 256);
+            ctx.fillStyle = '#18181B';
+            ctx.fillText(this.name.toUpperCase(), 175, 256);
 
-            ctx.font = 'bold 15px sans-serif';
-            ctx.fillStyle = '#333333';
-            ctx.fillText('NO. WA   :', 60, 285);
-            ctx.fillText(this.phone, 170, 285);
+            ctx.fillStyle = '#52525B';
+            ctx.fillText('NO. WA   :', 60, 290);
+            ctx.fillStyle = '#18181B';
+            ctx.fillText(this.phone, 175, 290);
 
-            ctx.fillText('ALAMAT   :', 60, 320);
+            ctx.fillStyle = '#52525B';
+            ctx.fillText('ALAMAT   :', 60, 324);
             ctx.font = '14px sans-serif';
-            ctx.fillStyle = '#444444';
-            let wrappedAddress = this.address.length > 55 ? this.address.substring(0, 52) + '...' : this.address;
-            ctx.fillText(wrappedAddress, 170, 320);
+            ctx.fillStyle = '#18181B';
+            const wrappedAddress = this.address.length > 54 ? this.address.substring(0, 51) + '...' : this.address;
+            ctx.fillText(wrappedAddress, 175, 324);
 
-            // Garis Tabel
-            ctx.strokeStyle = '#dddddd';
+            ctx.strokeStyle = '#E4E4E7';
             ctx.beginPath();
-            ctx.moveTo(60, 360);
-            ctx.lineTo(740, 360);
+            ctx.moveTo(60, 362);
+            ctx.lineTo(740, 362);
             ctx.stroke();
 
-            // Header Tabel
             ctx.font = 'bold 14px sans-serif';
-            ctx.fillStyle = '#777777';
-            ctx.fillText('ITEM / SIZE', 60, 395);
+            ctx.fillStyle = '#71717A';
+            ctx.fillText('ITEM / SIZE', 60, 398);
             ctx.textAlign = 'right';
-            ctx.fillText('TOTAL', 740, 395);
+            ctx.fillText('TOTAL', 740, 398);
 
-            // Detail Produk
             ctx.textAlign = 'left';
             ctx.font = 'bold 16px sans-serif';
-            ctx.fillStyle = '#000000';
-            ctx.fillText(this.product, 60, 435);
+            ctx.fillStyle = '#18181B';
+            ctx.fillText(this.product, 60, 440);
             ctx.font = '14px sans-serif';
-            ctx.fillStyle = '#555555';
-            ctx.fillText('Size: ' + this.size + ' | Qty: 1', 60, 460);
+            ctx.fillStyle = '#52525B';
+            ctx.fillText('Size: ' + this.size + ' | Qty: 1', 60, 466);
 
             ctx.textAlign = 'right';
             ctx.font = 'bold 16px monospace';
-            ctx.fillStyle = '#000000';
-            ctx.fillText('Rp 350.000', 740, 445);
+            ctx.fillStyle = '#18181B';
+            ctx.fillText(totalFormatted, 740, 450);
 
-            // Garis Bawah Item
-            ctx.strokeStyle = '#cccccc';
+            ctx.strokeStyle = '#D4D4D8';
             ctx.setLineDash([6, 6]);
             ctx.beginPath();
-            ctx.moveTo(60, 500);
-            ctx.lineTo(740, 500);
+            ctx.moveTo(60, 505);
+            ctx.lineTo(740, 505);
             ctx.stroke();
 
-            // Total Tagihan
             ctx.setLineDash([]);
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillStyle = '#333333';
+            ctx.font = 'bold 15px sans-serif';
+            ctx.fillStyle = '#52525B';
             ctx.textAlign = 'left';
-            ctx.fillText('SUBTOTAL', 60, 550);
+            ctx.fillText('SUBTOTAL', 60, 552);
             ctx.textAlign = 'right';
-            ctx.fillText('Rp 350.000', 740, 550);
+            ctx.fillText(totalFormatted, 740, 552);
 
             ctx.textAlign = 'left';
-            ctx.fillText('ONGKOS KIRIM', 60, 585);
+            ctx.fillText('ONGKOS KIRIM', 60, 586);
             ctx.textAlign = 'right';
-            ctx.fillText('FREE / REGULAR', 740, 585);
+            ctx.fillText('Konfirmasi via WhatsApp', 740, 586);
 
-            ctx.strokeStyle = '#000000';
+            ctx.strokeStyle = '#18181B';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(60, 615);
-            ctx.lineTo(740, 615);
+            ctx.moveTo(60, 620);
+            ctx.lineTo(740, 620);
             ctx.stroke();
 
             ctx.font = 'bold 22px sans-serif';
-            ctx.fillStyle = '#000000';
+            ctx.fillStyle = '#18181B';
             ctx.textAlign = 'left';
-            ctx.fillText('TOTAL TAGIHAN', 60, 660);
-            ctx.fillStyle = '#db2777';
+            ctx.fillText('TOTAL TAGIHAN', 60, 666);
+            ctx.fillStyle = '#C22A72';
             ctx.textAlign = 'right';
-            ctx.fillText('Rp 350.000', 740, 660);
+            ctx.fillText(totalFormatted, 740, 666);
 
-            // Footer Struk
-            ctx.strokeStyle = '#dddddd';
+            ctx.strokeStyle = '#E4E4E7';
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(60, 710);
-            ctx.lineTo(740, 710);
+            ctx.moveTo(60, 718);
+            ctx.lineTo(740, 718);
             ctx.stroke();
 
             ctx.font = 'bold 14px sans-serif';
-            ctx.fillStyle = '#666666';
+            ctx.fillStyle = '#52525B';
             ctx.textAlign = 'center';
-            ctx.fillText('*** TERIMA KASIH TELAH BERBELANJA ***', canvas.width / 2, 755);
+            ctx.fillText('TERIMA KASIH TELAH BERBELANJA DI DEABLA', canvas.width / 2, 764);
             ctx.font = '12px sans-serif';
-            ctx.fillStyle = '#888888';
-            ctx.fillText('Simpan nota ini sebagai bukti transaksi sah DEABLA.', canvas.width / 2, 785);
+            ctx.fillStyle = '#71717A';
+            ctx.fillText('Simpan nota ini sebagai bukti pemesanan DEABLACENTERR.ID.', canvas.width / 2, 794);
 
-            // Trigger Download File PNG
-            let link = document.createElement('a');
+            const link = document.createElement('a');
             link.download = 'Struk-DEABLA-' + this.orderId + '.png';
             link.href = canvas.toDataURL('image/png');
             link.click();
         },
         downloadQris() {
-            let imgElement = document.getElementById('qris-image-src');
+            const imgElement = document.getElementById('qris-image-src');
             if (!imgElement) return;
 
-            let canvas = document.createElement('canvas');
-            canvas.width = imgElement.naturalWidth || 500;
-            canvas.height = imgElement.naturalHeight || 500;
-            let ctx = canvas.getContext('2d');
+            const canvas = document.createElement('canvas');
+            canvas.width = imgElement.naturalWidth || 1135;
+            canvas.height = imgElement.naturalHeight || 1600;
+            const ctx = canvas.getContext('2d');
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(imgElement, 0, 0);
-            
-            let link = document.createElement('a');
+
+            const link = document.createElement('a');
             link.download = 'QRIS-DEABLA.png';
             link.href = canvas.toDataURL('image/png');
             link.click();
-        },
-        saveOrderToSheet() {
-            if (this.isSubmitting) return;
-            this.isSubmitting = true;
-
-            fetch('/simpan-order', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                },
-                body: JSON.stringify({
-                    order_id: this.orderId,
-                    name: this.name,
-                    phone: this.phone,
-                    product: this.product,
-                    size: this.size,
-                    address: this.address,
-                    payment_method: this.paymentMethod
-                })
-            }).finally(() => {
-                setTimeout(() => { this.isSubmitting = false; }, 1500);
-            });
         }
-     }"
-     class="bg-[#050505] text-white">
+     }">
 
-    <!-- Ambient Glow Background Accent -->
-    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] sm:w-[600px] h-[350px] sm:h-[600px] bg-pink-600/15 blur-[140px] pointer-events-none rounded-full"></div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
-    <div class="max-w-md sm:max-w-xl mx-auto relative z-10 space-y-8 pt-6">
-        
-        <!-- HEADER TITLE -->
-        <div class="text-center space-y-3">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pink-500/10 border border-pink-500/30 text-pink-500 text-[10px] font-black uppercase tracking-[0.25em]">
-                <span class="w-1.5 h-1.5 rounded-full bg-pink-500 animate-pulse"></span>
-                Secure Checkout Gateway
-            </div>
-            <h1 class="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white">Formulir Pesanan</h1>
-            <p class="text-xs sm:text-sm max-w-md mx-auto text-gray-400">Lengkapi data diri dan alamat pengiriman Anda secara valid untuk mengonfirmasi pesanan ke sistem.</p>
+        <!-- HEADER CHECKOUT -->
+        <div class="space-y-3 max-w-2xl animate-enter">
+            <span class="care-tag">CHECKOUT / DIRECT ORDER</span>
+            <h1 class="font-display text-[clamp(2rem,4vw,3rem)] font-medium leading-[1.08] tracking-[-0.025em] text-[var(--text-primary)]">
+                Formulir pesanan
+            </h1>
+            <p class="text-[15px] sm:text-base leading-7 text-[var(--text-secondary)]">
+                Isi data penerima dan ukuran hoodie dengan benar. Setelah dikirim, nota pesanan akan tersimpan dan siap dibayar melalui QRIS atau konfirmasi WhatsApp.
+            </p>
         </div>
 
-        <!-- MAIN FORM CARD -->
-        <div class="border rounded-[36px] p-6 sm:p-10 backdrop-blur-2xl shadow-2xl space-y-6 bg-zinc-950 border-white/15">
-            
-            <!-- OFFICIAL INSTAGRAM STORE BADGE -->
-            <a href="https://www.instagram.com/deablacenterr.id" 
-               target="_blank" 
-               class="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-pink-500/10 via-purple-500/5 to-transparent border border-pink-500/20 hover:border-pink-500/40 transition duration-300 shadow-lg">
-                <div class="flex items-center gap-3.5">
-                    <div class="w-10 h-10 rounded-xl bg-pink-500/20 flex items-center justify-center text-pink-500 group-hover:scale-110 transition duration-300 border border-pink-500/30">
-                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                    </div>
+        <!-- SPLIT 2 KOLOM: FORMULIR & LIVE RECEIPT PREVIEW -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+
+            <!-- KOLOM KIRI: FORMULIR -->
+            <div class="lg:col-span-7 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
+                <form @submit.prevent="validateAndSubmit()" novalidate class="space-y-5">
+
+                    <div x-show="submitError"
+                         x-cloak
+                         role="alert"
+                         class="rounded-[10px] border border-[var(--negative)] bg-[var(--bg-raised)] p-4 text-sm"
+                         style="color: var(--negative);"
+                         x-text="submitError"></div>
+
                     <div>
-                        <span class="text-[9px] font-extrabold uppercase tracking-wider block text-gray-400">Official Instagram Store</span>
-                        <span class="text-xs sm:text-sm font-black text-white hover:text-pink-400 transition">@deablacenterr.id</span>
+                        <label for="order-name" class="block text-sm font-medium text-[var(--text-primary)] mb-2">
+                            Nama lengkap
+                        </label>
+                        <input id="order-name"
+                               type="text"
+                               x-model="name"
+                               autocomplete="name"
+                               placeholder="Contoh: Raka Pratama"
+                               :aria-invalid="Boolean(errors.name).toString()"
+                               :class="errors.name ? 'border-[var(--negative)]' : 'border-[var(--border-strong)] focus:border-[var(--accent-ink)]'"
+                               class="w-full min-h-[44px] rounded-[10px] border bg-[var(--bg-raised)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors duration-150">
+                        <p x-show="errors.name" x-cloak role="alert" class="text-xs mt-1.5" style="color: var(--negative);" x-text="errors.name"></p>
                     </div>
-                </div>
-                <span class="text-xs font-extrabold text-pink-500 group-hover:translate-x-1 transition duration-300 flex items-center gap-1">
-                    Follow &rarr;
-                </span>
-            </a>
 
-            <!-- FORMULIR INPUT -->
-            <form @submit.prevent="validateAndSubmit()" novalidate class="space-y-5">
-                <div>
-                    <label class="block text-[11px] font-black uppercase mb-2 tracking-wider text-gray-300">Nama Lengkap</label>
-                    <input type="text" x-model="name" placeholder="Masukkan nama lengkap Anda..." 
-                           :class="errors.name ? 'border-red-500 focus:border-red-500 bg-red-500/5' : 'border-white/15 focus:border-pink-500 bg-black/60 text-white'"
-                           class="w-full border rounded-2xl px-4 py-3.5 text-xs sm:text-sm focus:outline-none transition shadow-inner placeholder-gray-500">
-                    <template x-if="errors.name">
-                        <span class="text-[10px] font-bold text-red-500 mt-1.5 block" x-text="errors.name"></span>
-                    </template>
-                </div>
+                    <div>
+                        <label for="order-phone" class="block text-sm font-medium text-[var(--text-primary)] mb-2">
+                            Nomor WhatsApp
+                        </label>
+                        <input id="order-phone"
+                               type="tel"
+                               x-model="phone"
+                               autocomplete="tel"
+                               @input="phone = phone.replace(/[^0-9]/g, '')"
+                               placeholder="081234567890"
+                               maxlength="14"
+                               :aria-invalid="Boolean(errors.phone).toString()"
+                               :class="errors.phone ? 'border-[var(--negative)]' : 'border-[var(--border-strong)] focus:border-[var(--accent-ink)]'"
+                               class="w-full min-h-[44px] rounded-[10px] border bg-[var(--bg-raised)] px-4 py-2.5 font-mono-data text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors duration-150">
+                        <p class="text-xs text-[var(--text-muted)] mt-1.5">Awali dengan 08, minimal 10 digit angka.</p>
+                        <p x-show="errors.phone" x-cloak role="alert" class="text-xs mt-1" style="color: var(--negative);" x-text="errors.phone"></p>
+                    </div>
 
-                <div>
-                    <label class="block text-[11px] font-black uppercase mb-2 tracking-wider text-gray-300">Nomor WhatsApp (Wajib Berawalan 08)</label>
-                    <input type="tel" x-model="phone" @input="phone = phone.replace(/[^0-9]/g, '')" placeholder="Contoh: 081234567890" maxlength="14"
-                           :class="errors.phone ? 'border-red-500 focus:border-red-500 bg-red-500/5' : 'border-white/15 focus:border-pink-500 bg-black/60 text-white'"
-                           class="w-full border rounded-2xl px-4 py-3.5 text-xs sm:text-sm focus:outline-none transition shadow-inner placeholder-gray-500">
-                    <template x-if="errors.phone">
-                        <span class="text-[10px] font-bold text-red-500 mt-1.5 block" x-text="errors.phone"></span>
-                    </template>
-                </div>
+                    <div>
+                        <label for="order-product" class="block text-sm font-medium text-[var(--text-primary)] mb-2">
+                            Pilih produk
+                        </label>
+                        <div class="relative">
+                            <select id="order-product"
+                                    x-model="product"
+                                    :aria-invalid="Boolean(errors.product).toString()"
+                                    :class="errors.product ? 'border-[var(--negative)]' : 'border-[var(--border-strong)] focus:border-[var(--accent-ink)]'"
+                                    class="w-full min-h-[44px] rounded-[10px] border bg-[var(--bg-raised)] px-4 py-2.5 pr-10 text-sm text-[var(--text-primary)] appearance-none focus:outline-none transition-colors duration-150">
+                                <option value="" disabled>Pilih produk terlebih dahulu</option>
+                                @foreach($products as $item)
+                                    <option value="{{ $item->name }}">
+                                        {{ $item->name }} - Rp {{ number_format($item->price, 0, ',', '.') }} ({{ $item->stock > 0 ? 'Stok ' . $item->stock : 'Habis' }})
+                                    </option>
+                                @endforeach
+                            </select>
+                            <svg aria-hidden="true"
+                                 class="w-4 h-4 text-[var(--text-muted)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="m6 9 6 6 6-6"></path>
+                            </svg>
+                        </div>
+                        <p x-show="errors.product" x-cloak role="alert" class="text-xs mt-1.5" style="color: var(--negative);" x-text="errors.product"></p>
+                    </div>
 
-                <div>
-                    <label class="block text-[11px] font-black uppercase mb-2 tracking-wider text-gray-300">Pilih Produk</label>
-                    <div class="relative">
-                        <select x-model="product" 
-                                :class="errors.product ? 'border-red-500 focus:border-red-500 bg-red-500/5' : 'border-white/15 focus:border-pink-500 bg-black/60 text-white'"
-                                class="w-full border rounded-2xl px-4 py-3.5 text-xs sm:text-sm focus:outline-none transition appearance-none cursor-pointer truncate pr-10">
-                            <option value="" disabled selected class="text-gray-500">-- Pilih Produk Terlebih Dahulu --</option>
-                            <option class="bg-zinc-900 text-white" value="DEABLA Zip Hoodie - Love Bombing">DEABLA Zip Hoodie - Love Bombing | Rp 350.000</option>
-                        </select>
-                        <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-xs text-gray-400">
-                            ▼
+                    <fieldset>
+                        <legend class="block text-sm font-medium text-[var(--text-primary)] mb-2">
+                            Ukuran hoodie
+                        </legend>
+                        <div class="grid grid-cols-4 gap-2.5">
+                            <template x-for="s in sizes" :key="s">
+                                <label :for="'size-' + s" class="block">
+                                    <input :id="'size-' + s"
+                                           type="radio"
+                                           name="size"
+                                           :value="s"
+                                           x-model="size"
+                                           class="sr-only peer">
+                                    <span class="min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-secondary)] flex items-center justify-center font-mono-data text-sm font-medium transition-colors duration-150 peer-checked:border-[var(--accent-ink)] peer-checked:bg-[var(--accent-soft)] peer-checked:text-[var(--text-primary)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent-ink)] hover:text-[var(--text-primary)]"
+                                          x-text="s"></span>
+                                </label>
+                            </template>
+                        </div>
+                        <p x-show="errors.size" x-cloak role="alert" class="text-xs mt-1.5" style="color: var(--negative);" x-text="errors.size"></p>
+                    </fieldset>
+
+                    <div>
+                        <label for="order-address" class="block text-sm font-medium text-[var(--text-primary)] mb-2">
+                            Alamat pengiriman lengkap
+                        </label>
+                        <textarea id="order-address"
+                                  x-model="address"
+                                  rows="3"
+                                  autocomplete="street-address"
+                                  placeholder="Nama jalan, nomor rumah, RT/RW, kecamatan, kota, kode pos"
+                                  :aria-invalid="Boolean(errors.address).toString()"
+                                  :class="errors.address ? 'border-[var(--negative)]' : 'border-[var(--border-strong)] focus:border-[var(--accent-ink)]'"
+                                  class="w-full rounded-[10px] border bg-[var(--bg-raised)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors duration-150 resize-y"></textarea>
+                        <p x-show="errors.address" x-cloak role="alert" class="text-xs mt-1.5" style="color: var(--negative);" x-text="errors.address"></p>
+                    </div>
+
+                    <button type="submit"
+                            :disabled="isSubmitting"
+                            class="btn-primary w-full inline-flex items-center justify-center px-5 text-sm font-medium disabled:opacity-60">
+                        <span x-show="!isSubmitting">Buat nota dan lanjut bayar</span>
+                        <span x-show="isSubmitting" x-cloak>Menyimpan pesanan...</span>
+                    </button>
+
+                </form>
+            </div>
+
+            <!-- KOLOM KANAN: LIVE THERMAL RECEIPT PREVIEW & INFO TOKO -->
+            <aside class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+                <div class="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-medium text-[var(--text-primary)]">Preview nota real-time</h2>
+                        <span class="font-mono-data text-xs text-[var(--accent-ink)]"
+                              x-text="orderId ? orderId : 'Draft'">Draft</span>
+                    </div>
+
+                    <!-- Struk Kertas Thermal -->
+                    <div class="bg-[#FAF9F6] text-[#18181B] rounded-[10px] p-5 font-mono-data text-xs border border-black/10 space-y-4">
+                        <div class="text-center border-b border-dashed border-[#D4D4D8] pb-3 space-y-1">
+                            <p class="text-sm font-medium tracking-tight text-[#18181B]">DEABLACENTERR.ID</p>
+                            <p class="text-[11px] text-[#52525B]">Official Streetwear / Bekasi, ID</p>
+                        </div>
+
+                        <div class="space-y-1.5 border-b border-[#E4E4E7] pb-3">
+                            <div class="flex justify-between gap-3">
+                                <span class="text-[#71717A]">Pemesanan</span>
+                                <span class="text-right break-words max-w-[60%]" x-text="name.trim() ? name : 'Belum diisi'">Belum diisi</span>
+                            </div>
+                            <div class="flex justify-between gap-3">
+                                <span class="text-[#71717A]">WhatsApp</span>
+                                <span class="text-right" x-text="phone.trim() ? phone : 'Belum diisi'">Belum diisi</span>
+                            </div>
+                            <div class="space-y-0.5 pt-1">
+                                <span class="text-[#71717A] block">Alamat kirim</span>
+                                <p class="text-[11px] leading-relaxed text-[#3F3F46] break-words"
+                                   x-text="address.trim() ? address : 'Belum diisi'"></p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 border-b border-dashed border-[#D4D4D8] pb-3">
+                            <div class="flex justify-between gap-3 items-start">
+                                <div class="space-y-0.5">
+                                    <p class="font-medium text-[#18181B]" x-text="product || 'Belum dipilih'"></p>
+                                    <p class="text-[11px] text-[#52525B]">Ukuran <span x-text="size">L</span> / Qty 1</p>
+                                </div>
+                                <span class="shrink-0 font-medium" x-text="formatRupiah(selectedPrice)">Rp 350.000</span>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center text-sm font-medium pt-0.5">
+                            <span>Total</span>
+                            <span class="text-[#B42368]" x-text="formatRupiah(selectedPrice)">Rp 350.000</span>
                         </div>
                     </div>
-                    <template x-if="errors.product">
-                        <span class="text-[10px] font-bold text-red-500 mt-1.5 block" x-text="errors.product"></span>
-                    </template>
                 </div>
 
-                <div>
-                    <label class="block text-[11px] font-black uppercase mb-2 tracking-wider text-gray-300">Ukuran (Size)</label>
-                    <div class="grid grid-cols-4 gap-3">
-                        <template x-for="s in ['S', 'M', 'L', 'XL']">
-                            <label class="cursor-pointer">
-                                <input type="radio" name="size" :value="s" x-model="size" class="hidden peer">
-                                <span class="block text-center py-3 border rounded-2xl text-xs font-black transition shadow-sm bg-black/60 border-white/15 text-gray-400 peer-checked:border-pink-500 peer-checked:bg-pink-500/20 peer-checked:text-pink-400 hover:border-white/30"
-                                      x-text="s"></span>
-                            </label>
-                        </template>
-                    </div>
+                <div class="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
+                    <span class="care-tag">SALURAN RESMI</span>
+                    <p class="text-sm leading-6 text-[var(--text-secondary)]">
+                        Pesanan diproses dari Bekasi, Indonesia. Butuh bantuan memilih ukuran? Hubungi kami lewat Instagram resmi sebelum melakukan pembayaran.
+                    </p>
+                    <a href="https://www.instagram.com/deablacenterr.id"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn-secondary w-full inline-flex items-center justify-center px-4 text-sm font-medium">
+                        Instagram @deablacenterr.id
+                    </a>
                 </div>
+            </aside>
 
-                <div>
-                    <label class="block text-[11px] font-black uppercase mb-2 tracking-wider text-gray-300">Alamat Pengiriman Lengkap</label>
-                    <textarea x-model="address" rows="3" placeholder="Nama Jalan, No. Rumah, RT/RW, Kecamatan, Kota, Kode Pos" 
-                              :class="errors.address ? 'border-red-500 focus:border-red-500 bg-red-500/5' : 'border-white/15 focus:border-pink-500 bg-black/60 text-white'"
-                              class="w-full border rounded-2xl px-4 py-3.5 text-xs sm:text-sm focus:outline-none transition shadow-inner placeholder-gray-500 resize-none"></textarea>
-                    <template x-if="errors.address">
-                        <span class="text-[10px] font-bold text-red-500 mt-1.5 block" x-text="errors.address"></span>
-                    </template>
-                </div>
-
-                <button type="submit" class="w-full bg-gradient-to-r from-pink-600 to-pink-500 hover:from-pink-500 hover:to-pink-400 text-white font-black text-xs sm:text-sm uppercase tracking-widest py-4 rounded-2xl transition duration-300 shadow-xl shadow-pink-600/30 active:scale-[0.98] mt-2">
-                    Generate Nota Resmi &rarr;
-                </button>
-            </form>
         </div>
     </div>
 
-    <!-- MODAL NOTA PREVIEW & DOWNLOAD -->
-    <div x-show="openModal" 
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="opacity-0 scale-95"
-         x-transition:enter-end="opacity-100 scale-100"
-         x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100 scale-100"
-         x-transition:leave-end="opacity-0 scale-95"
-         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-md overflow-y-auto" 
-         x-cloak>
-        
-        <div class="border border-white/20 p-5 sm:p-8 pb-28 rounded-3xl max-w-sm sm:max-w-md w-full text-center relative shadow-2xl space-y-5 my-auto max-h-[95vh] overflow-y-auto overscroll-contain bg-zinc-950 text-white">
-            
-            <button @click="openModal = false" class="sticky top-0 float-right z-20 w-8 h-8 rounded-full bg-zinc-900 hover:bg-pink-600 text-gray-300 hover:text-white flex items-center justify-center transition shadow-lg">&times;</button>
-            
-            <!-- KOP PREVIEW HEADER -->
-            <div class="text-left space-y-1">
-                <span class="text-[10px] font-black text-pink-500 uppercase tracking-widest bg-pink-500/10 px-3.5 py-1 rounded-full border border-pink-500/20">Preview Nota Pesanan</span>
-                <p class="text-xs text-gray-400 mt-2 font-semibold">Lakukan pembayaran sekarang agar pesanan lebih cepat diproses.</p>
-            </div>
+    <!-- MODAL NOTA & PEMBAYARAN -->
+    <div x-show="openModal"
+         x-cloak
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modal-nota-title"
+         @keydown.escape.window="openModal = false"
+         @click.self="openModal = false"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 overflow-y-auto">
 
-            <!-- STRUK BELANJA CLOTHING STYLE -->
-            <div id="struk-belanja-clean" class="bg-white text-zinc-900 p-6 rounded-2xl space-y-4 text-left font-mono border border-gray-300 shadow-2xl">
-                <!-- KOP TOKO -->
-                <div class="text-center space-y-1 border-b-2 border-dashed border-gray-300 pb-4">
-                    <h2 class="text-xl font-black tracking-widest uppercase text-black">DEABLACENTERR.ID</h2>
-                    <p class="text-[10px] text-gray-600 uppercase tracking-wider font-bold">Official Streetwear & Apparel</p>
-                    <p class="text-[10px] text-gray-500">Bekasi, Indonesia</p>
-                    
-                    <div class="flex justify-between items-center text-[10px] text-gray-600 mt-3 pt-2 border-t border-gray-200">
-                        <span class="font-bold" x-text="orderId"></span>
-                        <span x-text="orderDate"></span>
-                    </div>
+        <div class="w-full max-w-lg rounded-[16px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 sm:p-7 space-y-5 my-auto max-h-[92dvh] overflow-y-auto">
+
+            <div class="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+                <div class="space-y-1">
+                    <span class="care-tag" x-text="'INVOICE / ' + orderId">INVOICE</span>
+                    <h2 id="modal-nota-title" class="font-display text-xl font-medium text-[var(--text-primary)] pt-1">
+                        Nota pesanan siap dibayar
+                    </h2>
+                    <p class="text-xs text-[var(--text-secondary)]">
+                        Simpan struk belanja lalu selesaikan pembayaran dan kirim konfirmasi ke WhatsApp.
+                    </p>
                 </div>
 
-                <!-- INFO PELANGGAN -->
-                <div class="text-[11px] space-y-1 border-b border-gray-200 pb-3">
-                    <div class="flex justify-between">
-                        <span class="text-gray-500 font-sans font-bold">PEMESAN:</span>
-                        <span class="uppercase font-bold text-black truncate max-w-[180px]" x-text="name"></span>
+                <button type="button"
+                        @click="openModal = false"
+                        aria-label="Tutup modal nota"
+                        class="min-w-[44px] min-h-[44px] rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] hover:bg-[var(--bg-page)] text-[var(--text-primary)] inline-flex items-center justify-center shrink-0 transition-colors duration-150">
+                    <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                        <path d="M18 6L6 18M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Final Thermal Receipt -->
+            <div class="bg-[#FAF9F6] text-[#18181B] rounded-[10px] p-5 font-mono-data text-xs border border-black/10 space-y-3">
+                <div class="flex items-center justify-between border-b border-dashed border-[#D4D4D8] pb-2.5">
+                    <span class="font-medium" x-text="orderId"></span>
+                    <span class="text-[#52525B]" x-text="orderDate"></span>
+                </div>
+
+                <div class="space-y-1 border-b border-[#E4E4E7] pb-2.5">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-[#71717A]">Pemesan</span>
+                        <span class="font-medium text-right" x-text="name"></span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-gray-500 font-sans font-bold">NO. WA:</span>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-[#71717A]">WhatsApp</span>
                         <span x-text="phone"></span>
                     </div>
-                    <div class="flex flex-col pt-1">
-                        <span class="text-gray-500 font-sans font-bold">ALAMAT:</span>
-                        <p class="text-[10px] italic text-gray-700 leading-tight break-words" x-text="address"></p>
+                    <div class="pt-1">
+                        <span class="text-[#71717A] block">Alamat</span>
+                        <p class="text-[11px] text-[#3F3F46] break-words" x-text="address"></p>
                     </div>
                 </div>
 
-                <!-- ITEM TABEL BELANJA -->
-                <div class="space-y-2 text-xs">
-                    <div class="flex justify-between font-sans font-bold text-[10px] text-gray-400 uppercase tracking-wider border-b border-gray-200 pb-1">
-                        <span>ITEM / SIZE</span>
-                        <span>TOTAL</span>
-                    </div>
-                    <div class="flex justify-between items-start gap-2 py-1">
-                        <div>
-                            <p class="font-bold text-black text-xs leading-snug break-words max-w-[190px]" x-text="product"></p>
-                            <p class="text-[10px] text-gray-600 uppercase font-sans mt-0.5">Size: <span class="font-bold text-black" x-text="size"></span> | Qty: 1</p>
-                        </div>
-                        <span class="font-bold text-black shrink-0">Rp 350.000</span>
-                    </div>
-                </div>
-
-                <!-- TOTAL & PEMBAYARAN -->
-                <div class="border-t-2 border-dashed border-gray-300 pt-3 space-y-1.5 text-xs">
-                    <div class="flex justify-between font-sans font-bold text-gray-600 text-[11px]">
-                        <span>SUBTOTAL</span>
-                        <span>Rp 350.000</span>
-                    </div>
-                    <div class="flex justify-between font-sans font-bold text-gray-600 text-[11px]">
-                        <span>ONGKOS KIRIM</span>
-                        <span>FREE / REGULAR</span>
-                    </div>
-                    <div class="flex justify-between font-sans font-black text-black text-sm pt-2 border-t border-gray-300">
-                        <span>TOTAL TAGIHAN</span>
-                        <span class="text-pink-600 font-mono">Rp 350.000</span>
-                    </div>
-                </div>
-
-                <!-- FOOTER STRUK -->
-                <div class="text-center pt-3 border-t border-gray-200 space-y-1">
-                    <p class="text-[9px] font-sans font-bold text-gray-500 uppercase tracking-wider">*** TERIMA KASIH TELAH BERBELANJA ***</p>
-                    <p class="text-[8px] font-sans text-gray-400">Simpan nota ini sebagai bukti transaksi sah DEABLA.</p>
-                </div>
-            </div>
-            <!-- BATAS AKHIR STRUK -->
-
-            <!-- TOMBOL DOWNLOAD NOTA -->
-            <button @click="downloadNotaOnly()" 
-                    class="w-full bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-wider py-3.5 rounded-2xl transition flex items-center justify-center gap-2 border border-white/20 shadow-lg active:scale-95">
-                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                Download Struk Belanja (PNG)
-            </button>
-            
-            <!-- TOGGLE METODE PEMBAYARAN -->
-            <div class="grid grid-cols-2 gap-2 p-1.5 bg-black/60 border border-white/15 rounded-2xl text-xs font-bold">
-                <button @click="paymentMethod = 'qris'" 
-                        :class="paymentMethod === 'qris' ? 'bg-pink-600 text-white shadow-lg shadow-pink-600/30' : 'text-gray-400 hover:text-white'"
-                        class="py-2.5 rounded-xl transition duration-200 uppercase tracking-wider text-[11px]">
-                    QRIS
-                </button>
-                <button @click="paymentMethod = 'bca'" 
-                        :class="paymentMethod === 'bca' ? 'bg-pink-600 text-white shadow-lg shadow-pink-600/30' : 'text-gray-400 hover:text-white'"
-                        class="py-2.5 rounded-xl transition duration-200 uppercase tracking-wider text-[11px]">
-                    Transfer BCA
-                </button>
-            </div>
-
-            <!-- KONTEN METHOD 1: QRIS -->
-            <div x-show="paymentMethod === 'qris'" class="space-y-3 flex flex-col items-center justify-center">
-                <div class="bg-white p-3 rounded-2xl shadow-xl border-2 border-white inline-block w-48 h-48 flex items-center justify-center">
-                    <img id="qris-image-src" src="{{ asset('images/qris-deabla.png') }}" alt="QRIS Code" class="w-full h-full object-contain">
-                </div>
-                <div class="space-y-1.5 w-full">
-                    <p class="text-[10px] text-gray-400">Scan pakai Gopay, OVO, Dana, ShopeePay, atau M-Banking.</p>
-                    <button @click="downloadQris()" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-2">
-                        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                        Download Gambar QRIS
-                    </button>
-                </div>
-            </div>
-
-            <!-- KONTEN METHOD 2: BANK BCA -->
-            <div class="bg-zinc-900 border border-white/15 p-4 rounded-2xl text-left space-y-3" x-show="paymentMethod === 'bca'">
-                <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
-                    <span class="text-[10px] font-black uppercase text-pink-400 tracking-wider">Bank Central Asia</span>
-                    <span class="text-xs font-black text-white px-2.5 py-0.5 rounded bg-white/5 border border-white/10">BCA</span>
-                </div>
-                
-                <div class="flex items-center justify-between">
+                <div class="flex justify-between items-start gap-3">
                     <div>
-                        <span class="text-[9px] uppercase text-gray-400 font-bold block mb-0.5">No. Rekening:</span>
-                        <p class="text-base font-black text-white tracking-wider font-mono">1234 5678 90</p>
+                        <p class="font-medium" x-text="product"></p>
+                        <p class="text-[11px] text-[#52525B]">Ukuran <span x-text="size"></span> | Qty 1</p>
                     </div>
-                    <button @click="copyRekening()" 
-                            class="px-3.5 py-1.5 rounded-xl bg-pink-600/20 hover:bg-pink-600 border border-pink-500/40 text-pink-400 hover:text-white text-[10px] font-extrabold uppercase tracking-wider transition flex items-center gap-1.5 active:scale-95 shadow-md">
-                        <span x-text="copied ? 'Tersalin!' : 'Copy'"></span>
-                    </button>
+                    <span class="font-medium shrink-0" x-text="formatRupiah(selectedPrice)"></span>
                 </div>
 
-                <div>
-                    <span class="text-[9px] uppercase text-gray-400 font-bold block mb-0.5">Atas Nama:</span>
-                    <p class="text-xs font-extrabold text-gray-200 uppercase tracking-wide">DEABLA OFFICIAL</p>
+                <div class="flex justify-between items-center border-t border-dashed border-[#D4D4D8] pt-2.5 text-sm font-medium">
+                    <span>Total tagihan</span>
+                    <span class="text-[#B42368]" x-text="formatRupiah(selectedPrice)"></span>
                 </div>
             </div>
 
-            <!-- TOMBOL WA -->
-            <a @click="saveOrderToSheet()" 
-               :href="`https://wa.me/6283815508515?text=` + encodeURIComponent(
-`KONFIRMASI PESANAN & PEMBAYARAN
+            <button type="button"
+                    @click="downloadNotaOnly()"
+                    class="btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 text-sm font-medium">
+                <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
+                </svg>
+                <span>Download struk belanja (PNG)</span>
+            </button>
 
-No. Invoice: ${orderId}
-Tanggal: ${orderDate}
-Nama Pemesan: ${name}
-No. HP/WA: ${phone}
-Alamat Pengiriman: ${address}
-Metode Pembayaran: ${paymentMethod === 'qris' ? 'QRIS (Instant)' : 'Transfer BCA'}
+            <!-- Metode Pembayaran -->
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)]"
+                     role="tablist"
+                     aria-label="Metode pembayaran">
+                    <button type="button"
+                            role="tab"
+                            :aria-selected="(paymentMethod === 'qris').toString()"
+                            @click="paymentMethod = 'qris'"
+                            :class="paymentMethod === 'qris' ? 'bg-[#C22A72] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                            class="min-h-[44px] rounded-[8px] text-sm font-medium transition-colors duration-150">
+                        QRIS
+                    </button>
+                    <button type="button"
+                            role="tab"
+                            :aria-selected="(paymentMethod === 'bca').toString()"
+                            @click="paymentMethod = 'bca'"
+                            :class="paymentMethod === 'bca' ? 'bg-[#C22A72] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                            class="min-h-[44px] rounded-[8px] text-sm font-medium transition-colors duration-150">
+                        Transfer BCA
+                    </button>
+                </div>
 
-Rincian Produk:
-1. ${product} (Size: ${size}) - 1x @Rp 350.000
+                <!-- QRIS Panel -->
+                <div x-show="paymentMethod === 'qris'" class="space-y-3 flex flex-col items-center">
+                    <div class="w-56 sm:w-64 aspect-[1135/1600] bg-white p-3 rounded-[12px] border border-[var(--border-subtle)]">
+                        <img id="qris-image-src"
+                             src="{{ asset('images/qris-deabla.png') }}"
+                             alt="Kode QRIS resmi DEABLACENTERR.ID"
+                             width="1135"
+                             height="1600"
+                             class="w-full h-full object-contain">
+                    </div>
+                    <p class="text-xs text-center text-[var(--text-secondary)]">
+                        Scan menggunakan aplikasi m-banking atau dompet digital yang mendukung QRIS.
+                    </p>
+                    <button type="button"
+                            @click="downloadQris()"
+                            class="btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 text-sm font-medium">
+                        <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
+                        </svg>
+                        <span>Download gambar QRIS</span>
+                    </button>
+                </div>
 
-Total Pembelian: Rp 350.000`)"
-               target="_blank" 
-               class="flex items-center justify-center gap-2.5 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider py-4 rounded-2xl transition duration-300 shadow-xl shadow-emerald-600/30 active:scale-95">
-                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.334-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                Kirim Pesanan ke WhatsApp
+                <!-- Transfer BCA Panel (Placeholder Jujur) -->
+                <div x-show="paymentMethod === 'bca'"
+                     x-cloak
+                     class="rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg-raised)] p-4 space-y-2.5 text-sm">
+                    <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+                        <span class="text-xs text-[var(--text-muted)]">Bank Central Asia (BCA)</span>
+                        <span class="care-tag">Placeholder sementara</span>
+                    </div>
+                    <div>
+                        <p class="text-xs text-[var(--text-muted)]">Nomor Rekening</p>
+                        <p class="font-mono-data text-base font-medium text-[var(--text-primary)] mt-0.5">
+                            [NO. REKENING BCA MENYUSUL]
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-[var(--text-muted)]">Atas Nama</p>
+                        <p class="text-sm font-medium text-[var(--text-primary)] mt-0.5">DEABLA OFFICIAL</p>
+                    </div>
+                    <p class="text-xs leading-5 text-[var(--text-secondary)] pt-1">
+                        Gunakan QRIS untuk pembayaran langsung, atau konfirmasi nomor rekening BCA aktif melalui tombol WhatsApp di bawah.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tombol WhatsApp -->
+            <a :href="'https://wa.me/6283815508515?text=' + encodeURIComponent(
+'KONFIRMASI PESANAN & PEMBAYARAN\n\n' +
+'No. Invoice: ' + orderId + '\n' +
+'Tanggal: ' + orderDate + '\n' +
+'Nama Pemesan: ' + name + '\n' +
+'No. HP/WA: ' + phone + '\n' +
+'Alamat Pengiriman: ' + address + '\n' +
+'Metode Pembayaran: ' + (paymentMethod === 'qris' ? 'QRIS' : 'Transfer BCA') + '\n\n' +
+'Rincian Produk:\n' +
+'1. ' + product + ' (Size: ' + size + ') - 1x @' + formatRupiah(selectedPrice) + '\n\n' +
+'Total Pembelian: ' + formatRupiah(selectedPrice))"
+               target="_blank"
+               rel="noopener noreferrer"
+               style="background-color: var(--positive);"
+               class="min-h-[44px] w-full rounded-[10px] text-white font-medium text-sm inline-flex items-center justify-center px-5 hover:opacity-90 transition-opacity duration-150">
+                Kirim konfirmasi ke WhatsApp
             </a>
+
         </div>
     </div>
+
 </div>
 @endsection
