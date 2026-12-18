@@ -37,6 +37,8 @@ COPY docker/start.sh /usr/local/bin/start-deabla.sh
 RUN sed -i 's/\r$//' /usr/local/bin/start-deabla.sh /etc/nginx/sites-available/default \
     && chmod +x /usr/local/bin/start-deabla.sh \
     && mkdir -p /var/www/storage/framework/cache/data /var/www/storage/framework/sessions /var/www/storage/framework/views /var/www/storage/logs /var/www/bootstrap/cache \
+    && php artisan route:cache \
+    && php artisan view:cache \
     && chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache /var/www/public/images
 
 EXPOSE 80
